@@ -1,0 +1,63 @@
+---
+title: Sayım → Fark → Onay → Düzeltme
+---
+sequenceDiagram
+    autonumber
+    actor DP as Depo Personeli
+    actor Y as Yönetici
+    participant UI as Sayım / Onay Ekranı
+    participant CS as CountService
+    participant ST as Durum nesnesi<br/>(state_of)
+    participant R as CountRepository
+    participant SS as StockService<br/>(Pelin)
+    participant AL as AuditLogListener<br/>(Arzu)
+
+    DP->>UI: Sayım başlat (ürün veya lokasyon seç)
+    UI->>CS: start_count(ürünler)
+    loop Her ürün için
+        CS->>SS: get_on_hand(ürün)
+        SS-->>CS: kayıtlı miktar
+        CS->>R: create_line(kayıtlı miktar, durum = Sayımda)
+    end
+
+    DP->>UI: Sayılan miktarı gir
+    UI->>CS: enter_count(satır, sayılan)
+    CS->>ST: CountingState.enter_count()
+    ST-->>CS: fark = sayılan − kayıtlı
+    CS->>R: save_line()
+    UI-->>DP: Fark gösterilir
+
+    opt Fark çıktı ve yeniden sayılacak (FR-23)
+        DP->>UI: Yeniden sayım iste
+        UI->>CS: request_recount(satır)
+        CS->>ST: CountingState.request_recount()
+        Note over DP,UI: Ürün tekrar sayılır, miktar yeniden girilir
+    end
+
+    DP->>UI: Düzeltme öner (neden + açıklama)
+    UI->>CS: propose_adjustment(satır, neden)
+    CS->>CS: Neden seçildi mi? (FR-24)
+    CS->>ST: CountingState.propose()
+    ST-->>CS: durum = Bekliyor
+    CS->>R: save_line()
+
+    Y->>UI: Onay bekleyen farkları aç
+    Note over Y,UI: Yalnızca Yönetici rolü (yetki kontrolü: Arzu)
+    alt Onay
+        Y->>UI: Onayla
+        UI->>CS: approve(satır, kullanıcı)
+        CS->>ST: PendingState.approve()
+        ST->>SS: apply_adjustment(ürün, fark, neden)
+        SS->>SS: transaction + version kontrolü
+        SS--)AL: StockChangedEvent
+        AL->>AL: audit_logs kaydı
+        ST-->>CS: durum = Onaylandı
+        CS->>R: save_line()
+    else Ret
+        Y->>UI: Reddet
+        UI->>CS: reject(satır, kullanıcı)
+        CS->>ST: PendingState.reject()
+        ST-->>CS: durum = Reddedildi (stok değişmez)
+        CS->>R: save_line()
+    end
+    UI-->>Y: Sonuç gösterilir, düzeltme geçmişine eklenir
