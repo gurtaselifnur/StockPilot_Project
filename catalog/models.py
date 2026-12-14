@@ -11,7 +11,11 @@ class Location(models.Model):
         verbose_name_plural = "Lokasyonlar"
         ordering = ["cabinet", "drawer"]
         constraints = [
-            models.UniqueConstraint(fields=["cabinet", "drawer"], name="unique_cabinet_drawer")
+                        models.UniqueConstraint(
+                fields=["cabinet", "drawer"],
+                name="unique_cabinet_drawer",
+                violation_error_message="Bu dolap ve çekmece zaten tanımlı.",
+            )
         ]
 
     def __str__(self):

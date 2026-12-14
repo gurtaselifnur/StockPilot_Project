@@ -1,5 +1,5 @@
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 
 from .models import Location, Product, Supplier
 
@@ -55,6 +55,9 @@ class LocationRepository:
     def list_all(self):
         return Location.objects.all()
 
+    def list_with_product_counts(self):
+        return self.list_all().annotate(product_count=Count("products"))
+
     def get_by_id(self, location_id):
         return Location.objects.filter(pk=location_id).first()
 
@@ -67,6 +70,9 @@ class LocationRepository:
 class SupplierRepository:
     def list_all(self):
         return Supplier.objects.all()
+
+    def list_with_product_counts(self):
+        return self.list_all().annotate(product_count=Count("products"))
 
     def get_by_id(self, supplier_id):
         return Supplier.objects.filter(pk=supplier_id).first()

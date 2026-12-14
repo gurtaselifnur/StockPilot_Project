@@ -2,11 +2,13 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 
-from .forms import ProductForm
+from .forms import LocationForm, ProductForm, SupplierForm
 from .models import Product
-from .repositories import ProductRepository
+from .repositories import LocationRepository, ProductRepository, SupplierRepository
 
 product_repo = ProductRepository()
+location_repo = LocationRepository()
+supplier_repo = SupplierRepository()
 
 
 def product_list(request):
@@ -65,4 +67,47 @@ def product_update(request, pk):
         return redirect("catalog:product_detail", pk=product.pk)
     return render(request, "catalog/product_form.html", {
         "form": form, "title": f"{product.stock_code} düzenle"
+    })
+
+
+def location_list(request):
+    form = LocationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        location = location_repo.save(form.save(commit=False))
+        messages.success(request, f"{location} eklendi.")
+        return redirect("catalog:location_list")
+    return render(request, "catalog/location_list.html", {
+        "form": form,
+        "locations": location_repo.list_with_product_counts(),
+    })
+
+
+def supplier_list(request):
+    return render(request, "catalog/supplier_list.html", {
+        "suppliers": supplier_repo.list_with_product_counts(),
+    })
+
+
+def supplier_create(request):
+    form = SupplierForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        supplier = supplier_repo.save(form.save(commit=False))
+        messages.success(request, f"{supplier.name} eklendi.")
+        return redirect("catalog:supplier_list")
+    return render(request, "catalog/form.html", {
+        "form": form, "title": "Yeni tedarikçi", "back_url": "catalog:supplier_list",
+    })
+
+
+def supplier_update(request, pk):
+    supplier = supplier_repo.get_by_id(pk)
+    if supplier is None:
+        raise Http404("Tedarikçi bulunamadı.")
+    form = SupplierForm(request.POST or None, instance=supplier)
+    if request.method == "POST" and form.is_valid():
+        supplier_repo.save(form.save(commit=False))
+        messages.success(request, f"{supplier.name} güncellendi.")
+        return redirect("catalog:supplier_list")
+    return render(request, "catalog/form.html", {
+        "form": form, "title": f"{supplier.name} düzenle", "back_url": "catalog:supplier_list",
     })

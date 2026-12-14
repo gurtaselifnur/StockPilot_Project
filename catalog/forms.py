@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Product
+from .models import Location, Product, Supplier
 from .repositories import ProductRepository
 
 
@@ -17,3 +17,14 @@ class ProductForm(forms.ModelForm):
         if ProductRepository().stock_code_exists(code, exclude_id=self.instance.pk):
             raise forms.ValidationError("Bu stok kodu başka bir üründe kullanılıyor.")
         return code
+
+class LocationForm(forms.ModelForm):
+    class Meta:
+        model = Location
+        fields = ["cabinet", "drawer"]
+
+
+class SupplierForm(forms.ModelForm):
+    class Meta:
+        model = Supplier
+        fields = ["name", "contact_info", "lead_time_days"]
