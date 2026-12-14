@@ -1,0 +1,136 @@
+import time
+
+from django.core.exceptions import ValidationError
+from django.test import TestCase
+from django.urls import reverse
+
+from catalog.forms import ProductForm
+from catalog.models import Location, Product, Supplier
+from catalog.repositories import ProductRepository
+
+
+class CatalogTestBase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.supplier = Supplier.objects.create(name="Test Tedarikçi", lead_time_days=7)
+        cls.location = Location.objects.create(cabinet="Dolap A", drawer="Çekmece 1")
+
+    def setUp(self):
+        self.repo = ProductRepository()
+
+    def make_product(self, **kwargs):
+        data = {
+            "stock_code": "AYA-101-ALT",
+            "model_name": "Ayakkabı tokası (kare)",
+            "color": "Altın",
+            "category": Product.Category.SHOE_ACCESSORY,
+            "unit": Product.Unit.PAIR,
+            "min_stock_level": 500,
+            "default_supplier": self.supplier,
+            "location": self.location,
+        }
+        data.update(kwargs)
+        return Product(**data)
+
+
+class ProductValidationTests(CatalogTestBase):
+    """Unit testleri"""
+
+    def test_tc_sev_01_duplicate_stock_code_rejected(self):
+        """TC-SEV-01 → FR-06: Aynı stok koduyla ikinci ürün eklenemez."""
+        self.repo.save(self.make_product())
+        with self.assertRaises(ValidationError):
+            self.repo.save(self.make_product(model_name="Başka ürün"))
+        self.assertEqual(Product.objects.count(), 1)
+
+    def test_tc_sev_02_negative_min_level_rejected(self):
+        """TC-SEV-02 → FR-11: Negatif minimum stok seviyesi reddedilir."""
+        with self.assertRaises(ValidationError):
+            self.repo.save(self.make_product(min_stock_level=-5))
+        self.assertFalse(Product.objects.exists())
+
+    def test_tc_sev_03_stock_code_case_insensitive_in_form(self):
+        """TC-SEV-03 → FR-06: Küçük harfle yazılan mevcut stok kodu da reddedilir."""
+        self.repo.save(self.make_product())
+        form = ProductForm(data={
+            "stock_code": " aya-101-alt ",
+            "model_name": "Kopya",
+            "color": "Altın",
+            "category": Product.Category.SHOE_ACCESSORY,
+            "unit": Product.Unit.PAIR,
+            "min_stock_level": 100,
+            "default_supplier": self.supplier.pk,
+            "location": self.location.pk,
+        })
+        self.assertFalse(form.is_valid())
+        self.assertIn("stock_code", form.errors)
+
+
+class ProductSearchIntegrationTests(CatalogTestBase):
+    """Integration testleri: form → veritabanı → arama ekranı"""
+
+    def test_tc_sev_04_create_then_find_by_code_and_name(self):
+        """TC-SEV-04 → FR-06, FR-07, FR-08: Eklenen ürün stok kodu ve model adıyla bulunur."""
+        response = self.client.post(reverse("catalog:product_create"), {
+            "stock_code": "CNA-201-NKL",
+            "model_name": "Sap halkası (D halka)",
+            "color": "Nikel",
+            "category": Product.Category.BAG_ACCESSORY,
+            "unit": Product.Unit.PAIR,
+            "min_stock_level": 500,
+            "default_supplier": self.supplier.pk,
+            "location": self.location.pk,
+        })
+        self.assertEqual(response.status_code, 302)
+        product = Product.objects.get(stock_code="CNA-201-NKL")
+
+        by_code = self.client.get(reverse("catalog:product_list"), {"q": "CNA-201"})
+        self.assertContains(by_code, "CNA-201-NKL")
+
+        by_name = self.client.get(reverse("catalog:product_list"), {"q": "halka"})
+        self.assertContains(by_name, "CNA-201-NKL")
+
+        by_barcode = self.client.get(reverse("catalog:product_lookup"), {"code": "cna-201-nkl"})
+        self.assertRedirects(by_barcode, reverse("catalog:product_detail", args=[product.pk]))
+
+    def test_tc_sev_05_unknown_barcode_shows_message(self):
+        """TC-SEV-05 → FR-08: Olmayan stok koduyla arama listeye döner ve uyarı verir."""
+        response = self.client.get(reverse("catalog:product_lookup"), {"code": "YOK-999"}, follow=True)
+        self.assertContains(response, "bulunamadı")
+
+
+class SearchPerformanceTests(CatalogTestBase):
+    """NFR-01: 3000 kayıtta arama 1 saniyenin altında"""
+
+    def test_tc_sev_06_search_under_one_second_with_3000_products(self):
+        """TC-SEV-06 → NFR-01"""
+        colors = ["Altın", "Nikel", "Siyah-nikel", "Antik"]
+        Product.objects.bulk_create([
+            Product(
+                stock_code=f"PRF-{i:04d}",
+                model_name=f"Model {i}",
+                color=colors[i % 4],
+                category=Product.Category.BAG_ACCESSORY,
+                unit=Product.Unit.PAIR,
+                min_stock_level=100,
+                default_supplier=self.supplier,
+                location=self.location,
+            )
+            for i in range(3000)
+        ])
+        self.assertEqual(Product.objects.count(), 3000)
+
+        start = time.perf_counter()
+        response = self.client.get(reverse("catalog:product_list"), {"q": "Model 29"})
+        elapsed = time.perf_counter() - start
+
+        self.assertEqual(response.status_code, 200)
+        # "Model 29" → 29, 290–299, 2900–2999 = 111 ürün
+        self.assertEqual(response.context["page_obj"].paginator.count, 111)
+        self.assertLess(elapsed, 1.0, f"Arama {elapsed:.3f} sn sürdü")
+
+        start = time.perf_counter()
+        product = self.repo.get_by_stock_code("PRF-2999")
+        elapsed = time.perf_counter() - start
+        self.assertIsNotNone(product)
+        self.assertLess(elapsed, 1.0)
