@@ -2,6 +2,7 @@
 {% block title %}Ürünler – StockPilot{% endblock %}
 {% block content %}
 <h1>Ürünler</h1>
+<p><a class="btn" href="{% url 'catalog:product_create' %}">+ Yeni ürün</a></p>
 
 <form class="inline" method="get" action="{% url 'catalog:product_lookup' %}">
   <input name="code" placeholder="Barkod okut veya stok kodu yaz" autofocus>

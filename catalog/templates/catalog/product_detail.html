@@ -3,6 +3,7 @@
 {% block content %}
 <p><a href="{% url 'catalog:product_list' %}">‹ Ürün listesi</a></p>
 <h1>{{ product.stock_code }} – {{ product.model_name }}</h1>
+<p><a class="btn" href="{% url 'catalog:product_update' product.pk %}">Düzenle</a></p>
 
 <div class="card">
   <p><strong>Renk:</strong> {{ product.color }}</p>

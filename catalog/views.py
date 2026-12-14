@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from .forms import ProductForm
 from .models import Product
 from .repositories import ProductRepository
 
@@ -43,3 +44,25 @@ def product_detail(request, pk):
     if product is None:
         raise Http404("Ürün bulunamadı.")
     return render(request, "catalog/product_detail.html", {"product": product})
+
+def product_create(request):
+    form = ProductForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        product = product_repo.save(form.save(commit=False))
+        messages.success(request, f"{product.stock_code} eklendi.")
+        return redirect("catalog:product_detail", pk=product.pk)
+    return render(request, "catalog/product_form.html", {"form": form, "title": "Yeni ürün"})
+
+
+def product_update(request, pk):
+    product = product_repo.get_by_id(pk)
+    if product is None:
+        raise Http404("Ürün bulunamadı.")
+    form = ProductForm(request.POST or None, instance=product)
+    if request.method == "POST" and form.is_valid():
+        product_repo.save(form.save(commit=False))
+        messages.success(request, f"{product.stock_code} güncellendi.")
+        return redirect("catalog:product_detail", pk=product.pk)
+    return render(request, "catalog/product_form.html", {
+        "form": form, "title": f"{product.stock_code} düzenle"
+    })
