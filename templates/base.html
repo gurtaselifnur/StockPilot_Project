@@ -1,12 +1,15 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}StockPilot{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
-    <header>
-        <strong>StockPilot</strong>
+    <header class="navbar">
+        <a class="brand" href="{% url 'home' %}">StockPilot</a>
         {% if user.is_authenticated %}
             <nav>
                 {% block menu %}
@@ -22,11 +25,13 @@
                     {% endif %}
                 {% endblock %}
             </nav>
-            <span>{{ user.username }}</span>
-            <form method="post" action="{% url 'accounts:logout' %}" style="display:inline">
-                {% csrf_token %}
-                <button type="submit">Çıkış</button>
-            </form>
+            <div class="user">
+                <span>{{ user.username }}</span>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-light">Çıkış</button>
+                </form>
+            </div>
         {% endif %}
     </header>
 
