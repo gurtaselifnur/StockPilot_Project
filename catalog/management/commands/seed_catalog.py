@@ -3,39 +3,53 @@ from django.db import transaction
 
 from catalog.models import Location, Product, Supplier
 
-COLORS = {"Siyah": "SYH", "Beyaz": "BYZ", "Kahverengi": "KHV", "Bej": "BEJ"}
+COLORS = {"Altın": "ALT", "Nikel": "NKL", "Siyah-nikel": "SNK", "Antik": "ANT"}
 ALL_COLORS = list(COLORS)
-BAG_COLORS = ["Siyah", "Kahverengi", "Bej"]
+THREE_COLORS = ["Altın", "Nikel", "Siyah-nikel"]
 
 # (ad, iletişim, termin süresi iş günü) - görüşme: genelde 7 iş günü
 SUPPLIERS = [
-    ("Akın Ayakkabı", "0212 000 00 01", 7),
-    ("Yıldız Kundura", "0212 000 00 02", 7),
-    ("Deri Sanat Çanta", "0212 000 00 03", 10),
-    ("Ege Aksesuar", "0232 000 00 04", 5),
-    ("Marmara Deri", "0224 000 00 05", 7),
+    ("Akın Metal Aksesuar", "0212 000 00 01", 7),
+    ("Yıldız Toka", "0212 000 00 02", 7),
+    ("Deri Sanat Aksesuar", "0212 000 00 03", 10),
+    ("Ege Zincir", "0232 000 00 04", 5),
+    ("Marmara Kilit", "0224 000 00 05", 7),
 ]
+
+SHOE = Product.Category.SHOE_ACCESSORY
+BAG = Product.Category.BAG_ACCESSORY
+PAIR = Product.Unit.PAIR
+PIECE = Product.Unit.PIECE
 
 # (kod öneki, model adı, kategori, birim, minimum seviye, tedarikçi sırası, renkler)
 # Görüşme: düşük maliyetli ürünlerde ~500, yüksek maliyetlilerde ~100 minimum
 MODELS = [
-    ("AYK-101", "Klasik Topuklu", Product.Category.SHOE, Product.Unit.PAIR, 100, 0, ALL_COLORS),
-    ("AYK-102", "Babet", Product.Category.SHOE, Product.Unit.PAIR, 500, 0, ALL_COLORS),
-    ("AYK-103", "Sneaker", Product.Category.SHOE, Product.Unit.PAIR, 100, 1, ALL_COLORS),
-    ("AYK-104", "Sandalet", Product.Category.SHOE, Product.Unit.PAIR, 500, 1, ALL_COLORS),
-    ("CNT-201", "El Çantası", Product.Category.BAG, Product.Unit.PIECE, 100, 2, BAG_COLORS),
-    ("CNT-202", "Sırt Çantası", Product.Category.BAG, Product.Unit.PIECE, 100, 2, BAG_COLORS),
-    ("CNT-203", "Cüzdan", Product.Category.BAG, Product.Unit.PIECE, 500, 4, BAG_COLORS),
-    ("AKS-301", "Kemer", Product.Category.ACCESSORY, Product.Unit.PIECE, 500, 3, BAG_COLORS),
-    ("AKS-302", "Şal", Product.Category.ACCESSORY, Product.Unit.PIECE, 100, 3, ["Siyah", "Bej"]),
+    ("AYA-101", "Ayakkabı tokası (kare)", SHOE, PAIR, 500, 0, ALL_COLORS),
+    ("AYA-102", "Ayakkabı tokası (oval)", SHOE, PAIR, 500, 0, ALL_COLORS),
+    ("AYA-103", "Taşlı ayakkabı süsü", SHOE, PAIR, 100, 1, ALL_COLORS),
+    ("AYA-104", "Bağcık ucu", SHOE, PAIR, 500, 1, THREE_COLORS),
+    ("CNA-201", "Sap halkası (D halka)", BAG, PAIR, 500, 2, ALL_COLORS),
+    ("CNA-202", "Sap bağlantı klipsi", BAG, PAIR, 500, 2, ALL_COLORS),
+    ("CNA-203", "Çanta kilidi", BAG, PAIR, 100, 4, ALL_COLORS),
+    ("CNA-204", "Zincir askı", BAG, PAIR, 100, 3, THREE_COLORS),
 ]
 
 
 class Command(BaseCommand):
     help = "Katalog için örnek lokasyon, tedarikçi ve ürün verisi yükler."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--reset", action="store_true",
+            help="Önce tüm ürünleri ve tedarikçileri siler (yalnızca geliştirme ortamında kullanın).",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        if options["reset"]:
+            Product.objects.all().delete()
+            Supplier.objects.all().delete()
+
         locations = [
             Location.objects.get_or_create(cabinet=f"Dolap {c}", drawer=f"Çekmece {d}")[0]
             for c in "ABC"

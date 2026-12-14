@@ -36,9 +36,8 @@ class Supplier(models.Model):
 
 class Product(models.Model):
     class Category(models.TextChoices):
-        SHOE = "shoe", "Ayakkabı"
-        BAG = "bag", "Çanta"
-        ACCESSORY = "accessory", "Aksesuar"
+        SHOE_ACCESSORY = "shoe_accessory", "Ayakkabı aksesuarı"
+        BAG_ACCESSORY = "bag_accessory", "Çanta aksesuarı"
 
     class Unit(models.TextChoices):
         PAIR = "pair", "Çift"
