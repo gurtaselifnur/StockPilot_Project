@@ -41,6 +41,9 @@ class ProductRepository:
             qs = qs.exclude(pk=exclude_id)
         return qs.exists()
 
+    def list_colors(self):
+        return Product.objects.order_by("color").values_list("color", flat=True).distinct()
+
     def save(self, product):
         """Kaydetmeden önce doğrular: benzersiz stok kodu, negatif olmayan minimum seviye."""
         product.full_clean()
