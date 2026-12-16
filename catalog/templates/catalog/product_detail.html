@@ -1,0 +1,19 @@
+{% extends "catalog/base_temp.html" %}
+{% block title %}{{ product.stock_code }} – StockPilot{% endblock %}
+{% block content %}
+<p><a href="{% url 'catalog:product_list' %}">‹ Ürün listesi</a></p>
+<h1>{{ product.stock_code }} – {{ product.model_name }}</h1>
+<p><a class="btn" href="{% url 'catalog:product_update' product.pk %}">Düzenle</a></p>
+
+<div class="card">
+  <p><strong>Renk:</strong> {{ product.color }}</p>
+  <p><strong>Kategori:</strong> {{ product.get_category_display }}</p>
+  <p><strong>Birim:</strong> {{ product.get_unit_display }}</p>
+  <p><strong>Lokasyon:</strong> {{ product.location }}</p>
+  <p><strong>Varsayılan tedarikçi:</strong> {{ product.default_supplier }} (termin {{ product.default_supplier.lead_time_days }} iş günü)</p>
+  <p><strong>Minimum stok seviyesi:</strong> {{ product.min_stock_level }} {{ product.get_unit_display|lower }}</p>
+</div>
+
+{# Pelin: bakiye ve hareket geçmişi buraya #}
+{# Buse: eldeki / ayrılmış / kullanılabilir ve rezervasyonlar buraya #}
+{% endblock %}
