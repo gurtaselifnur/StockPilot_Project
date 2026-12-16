@@ -1,111 +1,67 @@
-"""
-Sayım ve fark düzeltme iş kuralları (FR-22 ... FR-26).
+from django.db import transaction
 
-Durum geçişleri states.py dosyasındaki durum nesnelerine devredilir (State deseni).
-Rol kontrolü (onayı yalnızca Yönetici yapar) görünüm katmanında Arzu'nun
-yetki altyapısıyla yapılır; bu sınıf yalnızca iş kurallarını uygular.
-"""
-from django.utils import timezone
-
-from counts.repositories import CountRepository
-from counts.states import CountError, CountLineStatus, state_of
-from counts.stock_gateway import AdjustmentStockGateway
-
-
-class AdjustmentReason:
-    SAMPLE = "SAMPLE"
-    ENTRY_ERROR = "ENTRY_ERROR"
-    LOSS = "LOSS"
-    DAMAGE = "DAMAGE"
-    OTHER = "OTHER"
-
-    LABELS = {
-        SAMPLE: "Numune",
-        ENTRY_ERROR: "Giriş hatası",
-        LOSS: "Kayıp",
-        DAMAGE: "Hasar",
-        OTHER: "Diğer",
-    }
+from .exceptions import CountError
+from .models import CountLine, StockCount
 
 
 class CountService:
+    """Sayım ve fark düzeltme iş kuralları (FR-22 ... FR-26).
 
-    def __init__(self, stock: AdjustmentStockGateway, repository: CountRepository):
-        self._stock = stock
-        self._repository = repository
+    Durum kuralları CountLine ve durum sınıflarındadır (State deseni).
+    Onayı yalnızca Yönetici'nin yapabilmesi ekranda Arzu'nun yetki kontrolüyle sağlanır.
+    """
 
-    def start_count(self, product_ids, user=None):
-        """FR-22: Seçili ürünler için sayım başlatır; her ürünün kayıtlı miktarını o anki hâliyle saklar."""
-        if not product_ids:
+    def __init__(self, stock_service):
+        self.stock = stock_service
+
+    def start_count(self, products, user=None):
+        """FR-22: Seçilen ürünler için sayım başlatır; kayıtlı miktarlar o anki hâliyle saklanır."""
+        if not products:
             raise CountError("Sayım için en az bir ürün seçilmelidir.")
+        with transaction.atomic():
+            stock_count = StockCount.objects.create(started_by=user)
+            for product in products:
+                CountLine.objects.create(
+                    stock_count=stock_count,
+                    product=product,
+                    recorded_quantity=self.stock.get_balance(product).on_hand,
+                )
+        return stock_count
 
-        session = self._repository.create_session(started_by=user, started_at=timezone.now())
-        for product_id in product_ids:
-            self._repository.create_line(
-                session_id=session.id,
-                product_id=product_id,
-                recorded_quantity=self._stock.get_on_hand(product_id),
-                counted_quantity=None,
-                difference=None,
-                reason=None,
-                explanation="",
-                status=CountLineStatus.COUNTING,
-                proposed_by=None,
-                decided_by=None,
-                decided_at=None,
-            )
-        return session
-
-    def enter_count(self, line_id, counted_quantity):
-        """FR-22: Sayılan miktarı girer; fark otomatik hesaplanır."""
+    def enter_count(self, line, counted_quantity):
+        """FR-22: Sayılan miktar girilir, fark hesaplanır."""
         if counted_quantity is None or counted_quantity < 0:
             raise CountError("Sayılan miktar sıfır veya daha büyük olmalıdır.")
-        line = self._get_line(line_id)
-        state_of(line).enter_count(line, counted_quantity)
-        self._repository.save_line(line)
-        return line
+        line.enter_count(counted_quantity)
+        line.save()
 
-    def request_recount(self, line_id):
-        """FR-23: Fark çıkan ürün için yeniden sayım ister."""
-        line = self._get_line(line_id)
-        state_of(line).request_recount(line)
-        self._repository.save_line(line)
-        return line
+    def request_recount(self, line):
+        """FR-23: Yeniden sayım ister."""
+        line.request_recount()
+        line.save()
 
-    def propose_adjustment(self, line_id, reason, explanation="", user=None):
-        """FR-24: Neden seçilmeden düzeltme önerisi kaydedilemez."""
-        if reason not in AdjustmentReason.LABELS:
+    def propose_adjustment(self, line, reason, explanation="", user=None):
+        """FR-24: Neden seçilmeden düzeltme önerilemez."""
+        valid_reasons = [code for code, label in CountLine.REASON_CHOICES]
+        if reason not in valid_reasons:
             raise CountError("Düzeltme nedeni seçilmelidir.")
         explanation = (explanation or "").strip()
-        if reason == AdjustmentReason.OTHER and not explanation:
+        if reason == "other" and not explanation:
             raise CountError("'Diğer' nedeni için açıklama yazılmalıdır.")
+        line.propose(reason, explanation, user)
+        line.save()
 
-        line = self._get_line(line_id)
-        state_of(line).propose(line, reason, explanation)
-        line.proposed_by = user
-        self._repository.save_line(line)
-        return line
-
-    def approve(self, line_id, user=None):
+    def approve(self, line, user=None):
         """FR-25: Onaylanan fark stoğa yansır."""
-        line = self._get_line(line_id)
-        state_of(line).approve(line, user, self._stock)
-        self._repository.save_line(line)
-        return line
+        with transaction.atomic():
+            line.approve(user, self.stock)
+            line.save()
 
-    def reject(self, line_id, user=None):
+    def reject(self, line, user=None):
         """FR-25: Reddedilen fark stoğu değiştirmez."""
-        line = self._get_line(line_id)
-        state_of(line).reject(line, user)
-        self._repository.save_line(line)
-        return line
+        line.reject(user)
+        line.save()
 
     def adjustment_history(self):
-        """FR-26: Düzeltme geçmişi."""
-        return self._repository.list_adjustments()
-
-    def _get_line(self, line_id):
-        line = self._repository.get_line(line_id)
-        if line is None:
-            raise CountError("Sayım kaydı bulunamadı.")
-        return line
+        """FR-26: Düzeltme geçmişi (önerilmiş, onaylanmış ve reddedilmiş farklar)."""
+        return CountLine.objects.exclude(status="counting")
