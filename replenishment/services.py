@@ -72,6 +72,13 @@ class ReplenishmentService:
         """
         if not quantities:
             raise ReplenishmentError("En az bir öneri seçmelisiniz.")
+        
+
+        # Ekrandan gelen form verisinde anahtarlar metindir ("5"); sayıya çevir.
+        try:
+            quantities = {int(key): value for key, value in quantities.items()}
+        except ValueError:
+            raise ReplenishmentError("Geçersiz öneri seçimi.")
 
         # Önce tüm miktarları kontrol et; biri hatalıysa hiçbir şey oluşturulmaz.
         checked = {}

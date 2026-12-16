@@ -111,3 +111,9 @@ class PurchaseRequestTests(ServiceTestBase):
             self.service.change_status(request, "cancelled")
         request.refresh_from_db()
         self.assertEqual(request.status, "received")
+
+
+    def test_tc_elf_15_string_keys_from_form(self):
+        """TC-ELF-15 → FR-30: ekrandan gelen veri metin olur ({"5": "90"}); talep yine oluşur."""
+        request = self.service.convert_to_request({str(self.s1.id): "120"}, self.user)
+        self.assertEqual(request.lines.get().quantity, 120)
