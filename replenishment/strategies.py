@@ -35,3 +35,4 @@ class FixedQuantityStrategy(ReplenishmentStrategy):
 
     def calculate(self, min_level, available, avg_daily_issue, lead_time_days):
         return self.quantity
+    

@@ -24,3 +24,4 @@ class StrategyTests(SimpleTestCase):
         """TC-ELF-04 → FR-28: aynı veriyle farklı strateji farklı miktar hesaplar."""
         self.assertEqual(LeadTimeStrategy().calculate(100, 80, 10, 7), 90)
         self.assertEqual(FixedQuantityStrategy(250).calculate(100, 80, 10, 7), 250)
+        

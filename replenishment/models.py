@@ -51,3 +51,4 @@ class PurchaseRequestLine(models.Model):
 
     def __str__(self):
         return f"{self.product.stock_code} x {self.quantity}"
+    
