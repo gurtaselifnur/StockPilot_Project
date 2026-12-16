@@ -1,0 +1,118 @@
+---
+title: Buse – Rezervasyon ve Sayım Modülleri (Class Diyagramı)
+---
+classDiagram
+    direction LR
+
+    %% ---------- Diğer modüllerden kullanılan sınıflar ----------
+    class Product {
+        <<catalog - Sevde>>
+        +stock_code
+        +model_name
+        +min_stock_level
+    }
+    class StockService {
+        <<inventory - Pelin>>
+        +get_balance(product)
+        +change_reserved(product, amount, user)
+        +run(movement_type, data)
+    }
+
+    %% ---------- Rezervasyon ----------
+    class Reservation {
+        +customer_name
+        +quantity
+        +delivery_date
+        +deposit_received
+        +status
+        +is_active() bool
+        +mark_delivered()
+        +mark_cancelled()
+        +check_active()
+    }
+    class ReservationService {
+        -stock : StockService
+        +create(customer, product, qty, date) Reservation
+        +deliver(reservation, user)
+        +cancel(reservation, user)
+        +holding_reservations(product)
+    }
+    class ReservationError
+
+    %% ---------- Sayım ve State deseni ----------
+    class StockCount {
+        +started_by
+        +started_at
+    }
+    class CountLine {
+        <<Context>>
+        +recorded_quantity
+        +counted_quantity
+        +difference
+        +reason
+        +explanation
+        +status
+        +get_state() CountLineState
+        +change_state(new_state)
+        +enter_count(counted)
+        +request_recount()
+        +propose(reason, user)
+        +approve(user, stock)
+        +reject(user)
+    }
+    class CountLineState {
+        <<State>>
+        +status
+        +name
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose(line, reason, user)
+        +approve(line, user, stock)
+        +reject(line, user)
+    }
+    class CountingState {
+        <<ConcreteState>>
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose(line, reason, user)
+    }
+    class PendingState {
+        <<ConcreteState>>
+        +approve(line, user, stock)
+        +reject(line, user)
+    }
+    class ApprovedState {
+        <<ConcreteState>>
+    }
+    class RejectedState {
+        <<ConcreteState>>
+    }
+    class CountService {
+        -stock : StockService
+        +start_count(products, user) StockCount
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose_adjustment(line, reason)
+        +approve(line, user)
+        +reject(line, user)
+        +adjustment_history()
+    }
+    class CountError
+
+    %% ---------- İlişkiler ----------
+    Reservation "*" --> "1" Product : product
+    ReservationService --> StockService : kullanır
+    ReservationService ..> Reservation : oluşturur
+    ReservationService ..> ReservationError : fırlatır
+
+    StockCount "1" *-- "1..*" CountLine : lines
+    CountLine "*" --> "1" Product : product
+    CountLine --> CountLineState : o anki durum
+    CountLineState <|-- CountingState
+    CountLineState <|-- PendingState
+    CountLineState <|-- ApprovedState
+    CountLineState <|-- RejectedState
+    PendingState ..> StockService : run("adjustment")
+    CountService --> StockService : kullanır
+    CountService ..> StockCount : oluşturur
+    CountService ..> CountError : fırlatır
