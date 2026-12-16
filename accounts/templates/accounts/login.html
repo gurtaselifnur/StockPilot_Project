@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş – StockPilot{% endblock %}
+
+{% block content %}
+    <div class="login-card">
+        <h1>Giriş</h1>
+        {% if form.errors %}
+            <div class="error">Kullanıcı adı veya şifre hatalı.</div>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            <div class="field">
+                <label for="username">Kullanıcı adı</label>
+                <input type="text" id="username" name="username" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Şifre</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit">Giriş yap</button>
+        </form>
+    </div>
+{% endblock %}
