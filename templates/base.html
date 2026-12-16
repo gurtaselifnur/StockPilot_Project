@@ -1,0 +1,42 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}StockPilot{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+</head>
+<body>
+    <header class="navbar">
+        <a class="brand" href="{% url 'home' %}">StockPilot</a>
+        {% if user.is_authenticated %}
+            <nav>
+                {% block menu %}
+                    <a href="{% url 'home' %}">Ana sayfa</a>
+                    {% if is_warehouse %}
+                        <span>Stok işlemleri</span>
+                    {% endif %}
+                    {% if is_purchasing %}
+                        <span>Satın alma</span>
+                    {% endif %}
+                    {% if is_manager %}
+                        <a href="{% url 'accounts:audit_log_list' %}">Denetim kaydı</a>
+                    {% endif %}
+                {% endblock %}
+            </nav>
+            <div class="user">
+                <span>{{ user.username }}</span>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-light">Çıkış</button>
+                </form>
+            </div>
+        {% endif %}
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
