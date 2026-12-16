@@ -12,7 +12,7 @@ class StockChangedEvent:
 
 class StockEventPublisher:
     """Stok değişince abone olanlara haber verir.
-    Arzu (denetim kaydı) ve Elif (sipariş önerisi) buraya abone olur."""
+    Denetim kaydı (accounts) ve sipariş önerisi (replenishment) modülleri buraya abone olur."""
 
     def __init__(self):
         self.listeners = []  # abone listesi
