@@ -1,38 +1,20 @@
-"""
-Rezervasyon iş kuralları (FR-18, FR-20, FR-21).
+from django.db import transaction
 
-Bu sınıf ne veritabanını ne de stok modülünün iç yapısını tanır;
-yalnızca iki arayüzle çalışır: ReservationStockGateway ve ReservationRepository.
-"""
-from reservations.repositories import ReservationRepository
-from reservations.stock_gateway import ReservationStockGateway
-
-
-class ReservationStatus:
-    ACTIVE = "ACTIVE"          # Aktif: stok bu müşteri için ayrılmış
-    DELIVERED = "DELIVERED"    # Teslim edildi: satış çıkışına dönüştü
-    CANCELLED = "CANCELLED"    # İptal: ayrılan miktar serbest bırakıldı
-
-    LABELS = {
-        ACTIVE: "Aktif",
-        DELIVERED: "Teslim edildi",
-        CANCELLED: "İptal",
-    }
-
-
-class ReservationError(Exception):
-    """Bir rezervasyon kuralı ihlal edildiğinde fırlatılır."""
+from .exceptions import ReservationError
+from .models import Reservation
 
 
 class ReservationService:
+    """Rezervasyon iş kuralları (FR-18, FR-20, FR-21)."""
 
-    def __init__(self, stock: ReservationStockGateway, repository: ReservationRepository):
-        self._stock = stock
-        self._repository = repository
+    def __init__(self, stock_service):
+        # Stok servisi dışarıdan verilir: uygulamada Pelin'in StockService'i,
+        # testlerde aynı metotlara sahip sahte bir servis kullanılır.
+        self.stock = stock_service
 
-    def create(self, *, customer_name, product_id, quantity, delivery_date,
+    def create(self, customer_name, product, quantity, delivery_date,
                deposit_received=False, note="", user=None):
-        """FR-18: Müşteri (firma) adına rezervasyon oluşturur ve stoğu ayırır."""
+        """FR-18: Rezervasyon oluşturur ve stoğu ayırır."""
         customer_name = (customer_name or "").strip()
         if not customer_name:
             raise ReservationError("Müşteri adı boş olamaz.")
@@ -41,47 +23,45 @@ class ReservationService:
         if delivery_date is None:
             raise ReservationError("Teslim tarihi girilmelidir.")
 
-        # Kullanılabilir miktar yetmezse InsufficientStockError fırlar
-        # ve aşağıdaki kayıt hiç oluşturulmaz.
-        self._stock.reserve(product_id, quantity, user)
-
-        return self._repository.create(
-            customer_name=customer_name,
-            product_id=product_id,
-            quantity=quantity,
-            delivery_date=delivery_date,
-            deposit_received=deposit_received,
-            note=note,
-            status=ReservationStatus.ACTIVE,
-            created_by=user,
-        )
-
-    def deliver(self, reservation_id, user=None):
-        """FR-20: Teslim edilen rezervasyon toptan satış çıkışına dönüşür."""
-        reservation = self._get_active(reservation_id)
-        self._stock.deliver(reservation.product_id, reservation.quantity, user)
-        reservation.status = ReservationStatus.DELIVERED
-        self._repository.save(reservation)
-        return reservation
-
-    def cancel(self, reservation_id, user=None):
-        """FR-20: İptal edilen rezervasyonun ayırdığı miktar serbest kalır."""
-        reservation = self._get_active(reservation_id)
-        self._stock.release(reservation.product_id, reservation.quantity, user)
-        reservation.status = ReservationStatus.CANCELLED
-        self._repository.save(reservation)
-        return reservation
-
-    def holding_reservations(self, product_id):
-        """FR-21: Ürünün stoğunu tutan aktif rezervasyonları döndürür."""
-        return self._repository.list_active_for_product(product_id)
-
-    def _get_active(self, reservation_id):
-        reservation = self._repository.get(reservation_id)
-        if reservation is None:
-            raise ReservationError("Rezervasyon bulunamadı.")
-        if reservation.status != ReservationStatus.ACTIVE:
-            raise ReservationError(
-                "Yalnızca aktif bir rezervasyon teslim edilebilir veya iptal edilebilir."
+        with transaction.atomic():  # ya hepsi olur ya hiçbiri
+            # Kullanılabilir stok yetmezse stok servisi hata fırlatır, kayıt oluşmaz
+            self.stock.change_reserved(product, quantity, user)
+            reservation = Reservation.objects.create(
+                customer_name=customer_name,
+                product=product,
+                quantity=quantity,
+                delivery_date=delivery_date,
+                deposit_received=deposit_received,
+                note=note,
+                created_by=user,
             )
         return reservation
+
+    def deliver(self, reservation, user=None):
+        """FR-20: Teslim edilen rezervasyon toptan satış çıkışına dönüşür."""
+        reservation.mark_delivered()  # aktif değilse hata verir
+        with transaction.atomic():
+            # Önce ayrılan miktar serbest bırakılır, sonra aynı miktar satış olarak düşülür
+            self.stock.change_reserved(reservation.product, -reservation.quantity, user)
+            self.stock.run(
+                "issue",
+                product=reservation.product,
+                quantity=reservation.quantity,
+                issue_type="wholesale",
+                user=user,
+                note=f"Rezervasyon teslimi: {reservation.customer_name}",
+            )
+            reservation.save()
+        return reservation
+
+    def cancel(self, reservation, user=None):
+        """FR-20: İptal edilen rezervasyonun ayırdığı miktar serbest kalır."""
+        reservation.mark_cancelled()  # aktif değilse hata verir
+        with transaction.atomic():
+            self.stock.change_reserved(reservation.product, -reservation.quantity, user)
+            reservation.save()
+        return reservation
+
+    def holding_reservations(self, product):
+        """FR-21: Ürünün stoğunu tutan aktif rezervasyonlar."""
+        return Reservation.objects.filter(product=product, status=Reservation.ACTIVE)
