@@ -18,8 +18,7 @@ class StockBalance(models.Model):
         return self.on_hand - self.reserved
 
     def __str__(self):
-        return f"{self.product.stock_code}: {self.on_hand} adet"
-
+        return f"{self.product.stock_code}: {self.on_hand} {self.product.get_unit_display()}"
 
 class StockMovementQuerySet(models.QuerySet):
     """Toplu silmeyi engeller: StockMovement.objects.all().delete() (NFR-05)."""
@@ -82,5 +81,9 @@ class StockMovement(models.Model):
     def delete(self, *args, **kwargs):
         # Tek kaydı silmeyi engelle
         raise StockError("Hareket kaydı silinemez. Hatalı kaydı ters hareketle düzeltin.")
+
+    def update(self, **kwargs):
+        # Toplu güncellemeyi de engelle: StockMovement.objects.filter(...).update(...)
+        raise StockError("Hareket kayıtları değiştirilemez. Hatalı kaydı ters hareketle düzeltin.")
 
     
