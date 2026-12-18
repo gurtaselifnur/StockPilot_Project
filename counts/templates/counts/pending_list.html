@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Pending differences – StockPilot{% endblock %}
+{% block content %}
+<h1>Pending differences</h1>
+<p>Approving applies the difference to stock. Rejecting leaves stock unchanged.</p>
+<table>
+  <tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th><th>Reason</th><th>Explanation</th><th>Proposed by</th><th></th></tr>
+  {% for line in lines %}
+    <tr>
+      <td>{{ line.product.stock_code }} – {{ line.product.model_name }}</td>
+      <td>{{ line.recorded_quantity }}</td>
+      <td>{{ line.counted_quantity }}</td>
+      <td>{{ line.difference }}</td>
+      <td>{{ line.get_reason_display }}</td>
+      <td>{{ line.explanation }}</td>
+      <td>{{ line.proposed_by }}</td>
+      <td>
+        <form method="post" action="{% url 'counts:line_approve' line.pk %}" style="display: inline">
+          {% csrf_token %}<button type="submit">Approve</button>
+        </form>
+        <form method="post" action="{% url 'counts:line_reject' line.pk %}" style="display: inline">
+          {% csrf_token %}<button type="submit" class="btn-dark">Reject</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">There are no pending differences.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Count #{{ stock_count.pk }} – StockPilot{% endblock %}
+{% block content %}
+<p><a href="{% url 'counts:count_list' %}">‹ Stock counts</a></p>
+<h1>Count #{{ stock_count.pk }}</h1>
+<p>Enter the quantity you counted for each product. If there is a difference, recount it or propose an adjustment with a reason. Stock changes only after a Manager approves.</p>
+
+<table>
+  <tr><th>Product</th><th>Recorded</th><th>Counted</th><th>Difference</th><th>Status</th><th>Actions</th></tr>
+  {% for line in lines %}
+    <tr>
+      <td><a href="{% url 'catalog:product_detail' line.product.pk %}">{{ line.product.stock_code }}</a> – {{ line.product.model_name }}</td>
+      <td>{{ line.recorded_quantity }}</td>
+      <td>{{ line.counted_quantity|default_if_none:"–" }}</td>
+      <td>{{ line.difference|default_if_none:"–" }}</td>
+      <td>{{ line.get_status_display }}{% if line.reason %} ({{ line.get_reason_display }}){% endif %}</td>
+      <td>
+        {% if line.status == "counting" %}
+          <form method="post" action="{% url 'counts:line_enter_count' line.pk %}" class="inline">
+            {% csrf_token %}
+            <input type="number" name="counted_quantity" min="0" placeholder="Counted" required>
+            <button type="submit">Save</button>
+          </form>
+          {% if line.counted_quantity is not None %}
+            <form method="post" action="{% url 'counts:line_recount' line.pk %}" class="inline">
+              {% csrf_token %}<button type="submit" class="btn-dark">Recount</button>
+            </form>
+          {% endif %}
+          {% if line.difference %}
+            <form method="post" action="{% url 'counts:line_propose' line.pk %}" class="inline">
+              {% csrf_token %}
+              {{ propose_form.reason }}
+              <input type="text" name="explanation" placeholder="Explanation">
+              <button type="submit">Propose adjustment</button>
+            </form>
+          {% endif %}
+        {% else %}
+          –
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+{% endblock %}
