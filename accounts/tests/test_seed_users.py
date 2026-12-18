@@ -13,6 +13,7 @@ class SeedUsersTests(TestCase):
         call_command('seed_users', stdout=StringIO())
 
     def test_creates_users_with_their_roles(self):
+        """TC-ARZ-09 -> FR-02: the demo users are created with their roles."""
         self.run_command()
 
         manager = User.objects.get(username='manager1')
@@ -28,6 +29,7 @@ class SeedUsersTests(TestCase):
         self.assertTrue(has_role(multirole, PURCHASING))
 
     def test_running_twice_does_not_create_duplicates(self):
+        """TC-ARZ-10: running the command twice does not create duplicate users."""
         self.run_command()
         self.run_command()
 
