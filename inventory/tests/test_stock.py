@@ -6,7 +6,6 @@ from inventory.exceptions import ConcurrencyError, NotEnoughStockError, StockErr
 from inventory.models import StockMovement
 from inventory.services import StockService
 
-
 class StockTests(TestCase):
 
     def setUp(self):
@@ -82,4 +81,3 @@ class StockTests(TestCase):
 
         self.assertEqual(StockMovement.objects.count(), 1)
 
-        

@@ -24,30 +24,30 @@ class StockMovementQuerySet(models.QuerySet):
     """Blocks bulk delete and bulk update (NFR-05)."""
 
     def delete(self):
-        raise StockError("Hareket kayıtları silinemez. Hatalı kaydı ters hareketle düzeltin.")
+        raise StockError("Stock movements cannot be deleted. Fix a wrong record with a reversal.")
 
     def update(self, **kwargs):
         # Block bulk update: StockMovement.objects.filter(...).update(...)
-        raise StockError("Hareket kayıtları değiştirilemez. Hatalı kaydı ters hareketle düzeltin.")
+        raise StockError("Stock movements cannot be changed. Fix a wrong record with a reversal.")
 
 
 class StockMovement(models.Model):
     """Record of every stock movement. Cannot be deleted or modified (NFR-05)."""
 
     TYPE_CHOICES = [
-        ("receipt", "Mal kabul"),
-        ("issue", "Çıkış"),
+        ("receipt", "Goods receipt"),
+        ("issue", "Issue"),
         ("transfer", "Transfer"),
-        ("adjustment", "Düzeltme"),
-        ("reversal", "Ters kayıt"),
+        ("adjustment", "Adjustment"),
+        ("reversal", "Reversal"),
     ]
 
     ISSUE_TYPE_CHOICES = [
-        ("wholesale", "Toptan satış"),
-        ("retail", "Perakende satış"),
-        ("sample", "Numune"),
-        ("damage", "Fire/hasar"),
-        ("return", "Üreticiye iade"),
+        ("wholesale", "Wholesale"),
+        ("retail", "Retail"),
+        ("sample", "Sample"),
+        ("damage", "Damage/loss"),
+        ("return", "Return to supplier"),
     ]
 
     movement_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
@@ -79,10 +79,11 @@ class StockMovement(models.Model):
     def save(self, *args, **kwargs):
         # If the record already has an id, it was saved before: do not allow changes
         if self.pk:
-            raise StockError("Hareket kaydı değiştirilemez.")
+            raise StockError("A stock movement cannot be changed.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
         # Block deleting a single record
-        raise StockError("Hareket kaydı silinemez. Hatalı kaydı ters hareketle düzeltin.")
+        raise StockError("A stock movement cannot be deleted. Fix a wrong record with a reversal.")
+
     
