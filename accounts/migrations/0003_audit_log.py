@@ -7,8 +7,6 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    initial = True
-
     dependencies = [
         ("accounts", "0002_rename_roles_to_english"),
         ("catalog", "0003_alter_location_unique_cabinet_drawer"),

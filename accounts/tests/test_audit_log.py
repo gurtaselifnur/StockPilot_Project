@@ -1,3 +1,4 @@
+from django.apps import apps
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
@@ -54,6 +55,7 @@ class AuditLogIntegrationTests(AuditLogTestBase):
     """Stock service -> event -> listener -> database (Integration)."""
 
     def test_goods_receipt_creates_audit_log(self):
+        """TC-ARZ-06 -> FR-04"""
         self.receive_goods()
 
         log = AuditLog.objects.get()
@@ -61,6 +63,7 @@ class AuditLogIntegrationTests(AuditLogTestBase):
         self.assertEqual(log.user, self.user)
 
     def test_manager_sees_records_in_list(self):
+        """TC-ARZ-07 -> FR-04, FR-03"""
         self.receive_goods()
         manager = User.objects.create_user('yonetici1', password='Stok.2026a')
         manager.groups.add(Group.objects.get(name=MANAGER))
@@ -70,3 +73,11 @@ class AuditLogIntegrationTests(AuditLogTestBase):
 
         self.assertContains(response, 'AYA-101-ALT')
         self.assertContains(response, 'Goods receipt')
+
+    def test_listener_is_subscribed_only_once(self):
+        """TC-ARZ-08 -> FR-04: calling ready() again must not create duplicate records."""
+        apps.get_app_config('accounts').ready()
+
+        self.receive_goods()
+
+        self.assertEqual(AuditLog.objects.count(), 1)
