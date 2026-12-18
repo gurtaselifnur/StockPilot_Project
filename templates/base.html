@@ -14,10 +14,15 @@
             <nav>
                 {% block menu %}
                     <a href="{% url 'home' %}">Ana sayfa</a>
+                    {% if is_warehouse or is_purchasing %}
+                        <a href="{% url 'catalog:product_list' %}">Ürünler</a>
+                    {% endif %}
                     {% if is_warehouse %}
+                        <a href="{% url 'catalog:location_list' %}">Lokasyonlar</a>
                         <span>Stok işlemleri</span>
                     {% endif %}
                     {% if is_purchasing %}
+                        <a href="{% url 'catalog:supplier_list' %}">Tedarikçiler</a>
                         <span>Satın alma</span>
                     {% endif %}
                     {% if is_manager %}
@@ -36,6 +41,9 @@
     </header>
 
     <main>
+        {% for m in messages %}
+            <div class="msg msg-{{ m.tags }}">{{ m }}</div>
+        {% endfor %}
         {% block content %}{% endblock %}
     </main>
 </body>

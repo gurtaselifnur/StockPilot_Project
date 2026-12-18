@@ -131,3 +131,15 @@ td {
 }
 .login-card h1 { font-size: 26px; text-align: center; }
 .login-card button { width: 100%; }
+
+/* --- catalog pages --- */
+.card { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 16px; }
+.btn { display: inline-block; background: #1f3a5f; color: #fff; padding: 7px 12px; border-radius: 6px; text-decoration: none; }
+.msg { padding: 10px; border-radius: 6px; margin-bottom: 12px; }
+.msg-success { background: #e6f4ea; color: #1e6b34; }
+.msg-error { background: #fde8e8; color: #9b1c1c; }
+form.inline { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+form.stack > div { margin-bottom: 12px; }
+form.stack label { display: block; font-weight: 600; margin-bottom: 4px; }
+.errorlist { color: #9b1c1c; margin: 4px 0; padding-left: 18px; }
+.pager { margin-top: 12px; display: flex; gap: 12px; align-items: center; }
