@@ -19,7 +19,7 @@
                     {% endif %}
                     {% if is_warehouse %}
                         <a href="{% url 'catalog:location_list' %}">Locations</a>
-                        <span>Stock operations</span>
+                        <a href="{% url 'catalog:product_list' %}">Stock operations</a>
                     {% endif %}
                     {% if is_purchasing %}
                         <a href="{% url 'catalog:supplier_list' %}">Suppliers</a>
