@@ -1,16 +1,21 @@
-"""Stok yenileme iş kuralları: öneri oluşturma, gruplama, talebe çevirme (FR-27..FR-30)."""
+"""Replenishment business rules: creating suggestions, grouping, converting to requests (FR-27..FR-30)."""
+from datetime import timedelta
+
 from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from inventory.models import StockMovement
 
 from .models import PurchaseRequest, PurchaseRequestLine, ReplenishmentSuggestion
 from .strategies import LeadTimeStrategy
 
-
 class ReplenishmentError(Exception):
-    """Kullanıcıya gösterilecek iş kuralı hatası."""
+    """Business rule error that is shown to the user."""
 
 
-# Talep durumları arasında izin verilen geçişler (FR-30).
-# Teslim alınan veya iptal edilen talep artık değiştirilemez.
+# Allowed transitions between request statuses (FR-30).
+# A received or cancelled request can no longer be changed.
 ALLOWED_TRANSITIONS = {
     "draft": ["sent", "cancelled"],
     "sent": ["received", "cancelled"],
@@ -22,21 +27,21 @@ ALLOWED_TRANSITIONS = {
 class ReplenishmentService:
 
     def __init__(self, strategy=None):
-        # Hangi hesaplama yöntemi kullanılacağı dışarıdan verilir (Strategy deseni).
+        # The calculation method is passed in from outside (Strategy pattern).
         self.strategy = strategy or LeadTimeStrategy()
 
     def create_suggestion(self, product, available, avg_daily_issue):
-        """Ürün minimum seviyenin altındaysa öneri oluşturur, değilse None döndürür (FR-27)."""
+        """Creates a suggestion if the product is below its minimum level, otherwise returns None (FR-27)."""
         if product.min_stock_level == 0:
-            return None  # minimum seviyesi tanımlanmamış ürün izlenmez
+            return None  # products without a minimum level are not tracked
         if available >= product.min_stock_level:
-            return None  # stok yeterli
+            return None  # stock is sufficient
 
-        # Ürün için zaten açık bir öneri varsa ikincisi oluşmaz.
+        # If the product already has an open suggestion, a second one is not created.
         if ReplenishmentSuggestion.objects.filter(product=product, status="open").exists():
             return None
 
-        # Ürün zaten taslak veya gönderilmiş bir talepteyse yeni öneri gereksizdir.
+        # If the product is already in a draft or sent request, a new suggestion is not needed.
         if PurchaseRequestLine.objects.filter(
             product=product, request__status__in=["draft", "sent"]
         ).exists():
@@ -52,9 +57,18 @@ class ReplenishmentService:
         return ReplenishmentSuggestion.objects.create(
             product=product, supplier=supplier, suggested_quantity=quantity
         )
-
+    
+    def average_daily_issue(self, product, days=30):
+        """Average quantity issued per day over the last `days` days (FR-28)."""
+        since = timezone.now() - timedelta(days=days)
+        total = StockMovement.objects.filter(
+            product=product, movement_type="issue", created_at__gte=since
+        ).aggregate(total=Sum("quantity"))["total"] or 0
+        # Issues are stored as negative numbers, so the sign is turned around.
+        return -total / days
+    
     def open_suggestions_by_supplier(self):
-        """Açık önerileri tedarikçiye göre gruplar (FR-29): {tedarikçi: [öneri, ...]}"""
+        """Groups open suggestions by supplier (FR-29): {supplier: [suggestion, ...]}"""
         groups = {}
         suggestions = ReplenishmentSuggestion.objects.filter(status="open").select_related(
             "product", "supplier"
@@ -65,22 +79,22 @@ class ReplenishmentService:
 
     @transaction.atomic
     def convert_to_request(self, quantities, user):
-        """Seçilen önerileri tek bir taslak talebe çevirir (FR-30).
+        """Converts the selected suggestions into one draft request (FR-30).
 
-        quantities: {öneri_id: miktar}. Kullanıcı önerilen miktarı değiştirebilir.
-        Hata olursa hiçbir şey kaydedilmez (transaction.atomic).
+        quantities: {suggestion_id: quantity}. The user can change the suggested quantity.
+        If there is an error, nothing is saved (transaction.atomic).
         """
         if not quantities:
-            raise ReplenishmentError("En az bir öneri seçmelisiniz.")
+            raise ReplenishmentError("You must select at least one suggestion.")
         
 
-        # Ekrandan gelen form verisinde anahtarlar metindir ("5"); sayıya çevir.
+        # Keys in form data from the screen are strings ("5"); convert them to numbers.
         try:
             quantities = {int(key): value for key, value in quantities.items()}
         except ValueError:
-            raise ReplenishmentError("Geçersiz öneri seçimi.")
+            raise ReplenishmentError("Invalid suggestion selection.")
 
-        # Önce tüm miktarları kontrol et; biri hatalıysa hiçbir şey oluşturulmaz.
+        # Check all quantities first; if one is invalid, nothing is created.
         checked = {}
         for suggestion_id, value in quantities.items():
             checked[suggestion_id] = self._check_quantity(value)
@@ -89,11 +103,11 @@ class ReplenishmentService:
             ReplenishmentSuggestion.objects.filter(id__in=quantities.keys(), status="open")
         )
         if len(suggestions) != len(quantities):
-            raise ReplenishmentError("Seçilen önerilerden biri bulunamadı veya zaten talebe çevrilmiş.")
+            raise ReplenishmentError("One of the selected suggestions was not found or has already been converted.")
 
         suppliers = {suggestion.supplier_id for suggestion in suggestions}
         if len(suppliers) > 1:
-            raise ReplenishmentError("Bir talepte yalnızca tek tedarikçinin ürünleri olabilir.")
+            raise ReplenishmentError("A request can only contain products from one supplier.")
 
         request = PurchaseRequest.objects.create(supplier=suggestions[0].supplier, created_by=user)
         for suggestion in suggestions:
@@ -105,21 +119,21 @@ class ReplenishmentService:
         return request
 
     def change_status(self, request, new_status):
-        """Talebin durumunu değiştirir; izin verilmeyen geçişi reddeder (FR-30)."""
+        """Changes the request status; rejects a transition that is not allowed (FR-30)."""
         if new_status not in ALLOWED_TRANSITIONS[request.status]:
             raise ReplenishmentError(
-                f"'{request.get_status_display()}' durumundaki talebin durumu bu şekilde değiştirilemez."
+                f"A request with status '{request.get_status_display()}' cannot be changed this way."
             )
         request.status = new_status
         request.save()
         return request
 
     def _check_quantity(self, value):
-        """Miktar 1 veya daha büyük bir tam sayı olmalıdır (NFR-03)."""
+        """The quantity must be a whole number of 1 or more (NFR-03)."""
         try:
             quantity = int(value)
         except (TypeError, ValueError):
-            raise ReplenishmentError("Miktar tam sayı olmalıdır.")
+            raise ReplenishmentError("Quantity must be a whole number.")
         if quantity < 1:
-            raise ReplenishmentError("Miktar en az 1 olmalıdır.")
+            raise ReplenishmentError("Quantity must be at least 1.")
         return quantity

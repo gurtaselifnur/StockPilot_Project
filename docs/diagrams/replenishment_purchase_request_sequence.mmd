@@ -1,0 +1,20 @@
+---
+title: Convert suggestions into a purchase request (FR-29, FR-30)
+---
+sequenceDiagram
+    autonumber
+    actor PO as Purchasing Officer
+    participant UI as Replenishment Screen
+    participant RS as ReplenishmentService
+
+    PO->>UI: open suggestions
+    UI-->>PO: suggestions grouped by supplier
+    PO->>UI: select, edit quantities, convert
+    UI->>RS: convert_to_request(quantities)
+    alt valid
+        RS-->>UI: draft purchase request
+        UI-->>PO: request detail
+    else invalid quantity
+        RS-->>UI: error
+        UI-->>PO: error message
+    end
