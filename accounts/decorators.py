@@ -7,7 +7,7 @@ from .roles import has_role
 
 
 def role_required(*roles):
-    """View'ı yalnızca verilen rollere açar; diğerlerine 403 döner (FR-03)."""
+    """Allow the view only for the given roles; everyone else gets 403 (FR-03)."""
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):

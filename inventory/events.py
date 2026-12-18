@@ -18,6 +18,9 @@ class StockEventPublisher:
         self.listeners = []  # abone listesi
 
     def subscribe(self, listener):
+        # Do not add the same kind of listener twice (Django may call ready() more than once)
+        if any(type(existing) is type(listener) for existing in self.listeners):
+            return
         self.listeners.append(listener)
 
     def publish(self, event):
