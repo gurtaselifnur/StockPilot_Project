@@ -1,0 +1,27 @@
+{% extends "catalog/base_temp.html" %}
+{% block title %}Lokasyonlar – StockPilot{% endblock %}
+{% block content %}
+<h1>Lokasyonlar</h1>
+
+<form method="post" class="card stack" novalidate>
+  {% csrf_token %}
+  <h3 style="margin-top:0;">Yeni lokasyon</h3>
+  {{ form.as_div }}
+  <button type="submit">Ekle</button>
+</form>
+
+<table>
+  <thead><tr><th>Dolap</th><th>Çekmece</th><th>Ürün sayısı</th></tr></thead>
+  <tbody>
+    {% for loc in locations %}
+    <tr>
+      <td>{{ loc.cabinet }}</td>
+      <td>{{ loc.drawer }}</td>
+      <td>{{ loc.product_count }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">Henüz lokasyon yok.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
