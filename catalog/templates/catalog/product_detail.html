@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+ta{% extends "base.html" %}
 {% block title %}{{ product.stock_code }} – StockPilot{% endblock %}
 {% block content %}
 <p><a href="{% url 'catalog:product_list' %}">‹ Product list</a></p>
@@ -14,6 +14,6 @@
   <p><strong>Minimum stock level:</strong> {{ product.min_stock_level }} {{ product.get_unit_display|lower }}</p>
 </div>
 
-{# Pelin: stock balance and movement history go here #}
+{% include "inventory/stock_panel.html" %}
 {# Buse: on hand / reserved / available and reservations go here #}
 {% endblock %}
