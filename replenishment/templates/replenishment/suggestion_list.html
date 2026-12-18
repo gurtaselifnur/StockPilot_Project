@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Reorder suggestions – StockPilot{% endblock %}
+
+{% block content %}
+    <h1>Reorder suggestions</h1>
+    <p>Products whose stock has fallen below the minimum level. You can change the quantities and convert the selected ones into a purchase request.</p>
+
+    {% for supplier, suggestions in groups.items %}
+        <h2>{{ supplier.name }} <small>(lead time {{ supplier.lead_time_days }} days)</small></h2>
+        <form method="post" action="{% url 'replenishment:create_request' %}">
+            {% csrf_token %}
+            <table>
+                <tr>
+                    <th>Select</th>
+                    <th>Stock code</th>
+                    <th>Product</th>
+                    <th>Minimum level</th>
+                    <th>Order quantity</th>
+                    <th>Suggested on</th>
+                </tr>
+                {% for suggestion in suggestions %}
+                    <tr>
+                        <td><input type="checkbox" name="selected" value="{{ suggestion.id }}" checked></td>
+                        <td>{{ suggestion.product.stock_code }}</td>
+                        <td>{{ suggestion.product.model_name }} ({{ suggestion.product.color }})</td>
+                        <td>{{ suggestion.product.min_stock_level }}</td>
+                        <td><input type="number" name="quantity_{{ suggestion.id }}" value="{{ suggestion.suggested_quantity }}" min="1"></td>
+                        <td>{{ suggestion.created_at|date:"d.m.Y H:i" }}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+            <p><button type="submit" class="btn">Convert selected to request</button></p>
+        </form>
+    {% empty %}
+        <p>There are no open reorder suggestions.</p>
+    {% endfor %}
+{% endblock %}
