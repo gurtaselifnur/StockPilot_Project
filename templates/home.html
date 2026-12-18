@@ -2,4 +2,50 @@
 
 {% block content %}
     <h1>Welcome, {{ user.username }}</h1>
+
+    {% if is_warehouse or is_purchasing %}
+        <h2>Critical stock</h2>
+        <p>Products whose available quantity is below the minimum level.</p>
+        <table>
+            <tr>
+                <th>Stock code</th>
+                <th>Product</th>
+                <th>Available</th>
+                <th>Minimum level</th>
+            </tr>
+            {% for item in critical_stocks %}
+                <tr>
+                    <td><a href="{% url 'catalog:product_detail' item.product.pk %}">{{ item.product.stock_code }}</a></td>
+                    <td>{{ item.product.model_name }} ({{ item.product.color }})</td>
+                    <td>{{ item.available }}</td>
+                    <td>{{ item.product.min_stock_level }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4">No product is below its minimum level.</td></tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {% if is_purchasing %}
+        <h2>Purchasing</h2>
+        <p>
+            <a href="{% url 'replenishment:suggestion_list' %}">Open reorder suggestions: {{ open_suggestion_count }}</a>
+        </p>
+        <table>
+            <tr>
+                <th>Request</th>
+                <th>Supplier</th>
+                <th>Status</th>
+            </tr>
+            {% for purchase_request in open_purchase_requests %}
+                <tr>
+                    <td><a href="{% url 'replenishment:request_detail' purchase_request.pk %}">#{{ purchase_request.pk }}</a></td>
+                    <td>{{ purchase_request.supplier.name }}</td>
+                    <td>{{ purchase_request.get_status_display }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="3">There are no open purchase requests.</td></tr>
+            {% endfor %}
+        </table>
+    {% endif %}
 {% endblock %}

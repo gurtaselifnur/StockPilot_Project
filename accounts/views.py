@@ -1,6 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from replenishment.dashboard import DashboardService
+
 from .decorators import role_required
 from .models import AuditLog
 from .roles import MANAGER
@@ -8,7 +10,13 @@ from .roles import MANAGER
 
 @login_required
 def home(request):
-    return render(request, 'home.html')
+    """Home page with a summary for the user's roles (FR-32)."""
+    dashboard = DashboardService()
+    return render(request, 'home.html', {
+        'critical_stocks': dashboard.critical_stocks(),
+        'open_suggestion_count': dashboard.open_suggestion_count(),
+        'open_purchase_requests': dashboard.open_purchase_requests(),
+    })
 
 
 @role_required(MANAGER)
