@@ -37,12 +37,12 @@ def product_list(request):
 
 @role_required(WAREHOUSE, PURCHASING)
 def product_lookup(request):
-    """Barkod okuyucu veya elle yazılan stok koduyla ürünü açar (FR-08)."""
+    """Opens a product by a scanned or typed stock code (FR-08)."""
     code = request.GET.get("code", "").strip()
     product = product_repo.get_by_stock_code(code)
     if product:
         return redirect("catalog:product_detail", pk=product.pk)
-    messages.error(request, f"'{code}' stok kodlu ürün bulunamadı.")
+    messages.error(request, f"No product found with stock code '{code}'.")
     return redirect("catalog:product_list")
 
 
@@ -50,7 +50,7 @@ def product_lookup(request):
 def product_detail(request, pk):
     product = product_repo.get_by_id(pk)
     if product is None:
-        raise Http404("Ürün bulunamadı.")
+        raise Http404("Product not found.")
     return render(request, "catalog/product_detail.html", {"product": product})
 
 
@@ -59,23 +59,23 @@ def product_create(request):
     form = ProductForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         product = product_repo.save(form.save(commit=False))
-        messages.success(request, f"{product.stock_code} eklendi.")
+        messages.success(request, f"{product.stock_code} added.")
         return redirect("catalog:product_detail", pk=product.pk)
-    return render(request, "catalog/product_form.html", {"form": form, "title": "Yeni ürün"})
+    return render(request, "catalog/product_form.html", {"form": form, "title": "New product"})
 
 
 @role_required(PURCHASING)
 def product_update(request, pk):
     product = product_repo.get_by_id(pk)
     if product is None:
-        raise Http404("Ürün bulunamadı.")
+        raise Http404("Product not found.")
     form = ProductForm(request.POST or None, instance=product)
     if request.method == "POST" and form.is_valid():
         product_repo.save(form.save(commit=False))
-        messages.success(request, f"{product.stock_code} güncellendi.")
+        messages.success(request, f"{product.stock_code} updated.")
         return redirect("catalog:product_detail", pk=product.pk)
     return render(request, "catalog/product_form.html", {
-        "form": form, "title": f"{product.stock_code} düzenle"
+        "form": form, "title": f"Edit {product.stock_code}"
     })
 
 
@@ -84,7 +84,7 @@ def location_list(request):
     form = LocationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         location = location_repo.save(form.save(commit=False))
-        messages.success(request, f"{location} eklendi.")
+        messages.success(request, f"{location} added.")
         return redirect("catalog:location_list")
     return render(request, "catalog/location_list.html", {
         "form": form,
@@ -104,10 +104,10 @@ def supplier_create(request):
     form = SupplierForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         supplier = supplier_repo.save(form.save(commit=False))
-        messages.success(request, f"{supplier.name} eklendi.")
+        messages.success(request, f"{supplier.name} added.")
         return redirect("catalog:supplier_list")
     return render(request, "catalog/form.html", {
-        "form": form, "title": "Yeni tedarikçi", "back_url": "catalog:supplier_list",
+        "form": form, "title": "New supplier", "back_url": "catalog:supplier_list",
     })
 
 
@@ -115,12 +115,12 @@ def supplier_create(request):
 def supplier_update(request, pk):
     supplier = supplier_repo.get_by_id(pk)
     if supplier is None:
-        raise Http404("Tedarikçi bulunamadı.")
+        raise Http404("Supplier not found.")
     form = SupplierForm(request.POST or None, instance=supplier)
     if request.method == "POST" and form.is_valid():
         supplier_repo.save(form.save(commit=False))
-        messages.success(request, f"{supplier.name} güncellendi.")
+        messages.success(request, f"{supplier.name} updated.")
         return redirect("catalog:supplier_list")
     return render(request, "catalog/form.html", {
-        "form": form, "title": f"{supplier.name} düzenle", "back_url": "catalog:supplier_list",
+        "form": form, "title": f"Edit {supplier.name}", "back_url": "catalog:supplier_list",
     })

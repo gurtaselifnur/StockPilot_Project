@@ -15,7 +15,7 @@ class ProductForm(forms.ModelForm):
     def clean_stock_code(self):
         code = self.cleaned_data["stock_code"].strip().upper()
         if ProductRepository().stock_code_exists(code, exclude_id=self.instance.pk):
-            raise forms.ValidationError("Bu stok kodu başka bir üründe kullanılıyor.")
+            raise forms.ValidationError("This stock code is already used by another product.")
         return code
 
 class LocationForm(forms.ModelForm):

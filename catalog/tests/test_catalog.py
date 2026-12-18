@@ -109,7 +109,7 @@ class ProductSearchIntegrationTests(CatalogTestBase):
     def test_tc_sev_05_unknown_barcode_shows_message(self):
         """TC-SEV-05 → FR-08: Olmayan stok koduyla arama listeye döner ve uyarı verir."""
         response = self.client.get(reverse("catalog:product_lookup"), {"code": "YOK-999"}, follow=True)
-        self.assertContains(response, "bulunamadı")
+        self.assertContains(response, "No product found")
 
 
 class SearchPerformanceTests(CatalogTestBase):
