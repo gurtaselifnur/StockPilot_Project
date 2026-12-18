@@ -18,6 +18,7 @@ def home(request):
         'open_purchase_requests': dashboard.open_purchase_requests(),
     })
 
+
 @role_required(MANAGER)
 def audit_log_list(request):
     logs = AuditLog.objects.select_related('user', 'product')[:200]
