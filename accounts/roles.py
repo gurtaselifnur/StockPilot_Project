@@ -1,10 +1,10 @@
-WAREHOUSE = 'Depo Personeli'
-PURCHASING = 'Satın Alma Sorumlusu'
-MANAGER = 'Yönetici'
+WAREHOUSE = 'Warehouse Staff'
+PURCHASING = 'Purchasing Officer'
+MANAGER = 'Manager'
 
 
 def has_role(user, *roles):
-    """Kullanıcı verilen rollerden birine sahip mi? Yönetici her şeye erişir."""
+    """Return True if the user has one of the given roles. A Manager can access everything."""
     if not user.is_authenticated:
         return False
     if user.is_superuser:

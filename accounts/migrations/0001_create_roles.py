@@ -1,5 +1,7 @@
 from django.db import migrations
 
+# The original Turkish role names. They are renamed to English in 0002.
+# Migrations must not change once applied, so the names are written here, not imported.
 ROLES = ['Depo Personeli', 'Satın Alma Sorumlusu', 'Yönetici']
 
 
