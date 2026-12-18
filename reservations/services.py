@@ -2,14 +2,15 @@ from django.db import transaction
 
 from .exceptions import ReservationError
 from .models import Reservation
+from .stock_port import StockServicePort
 
 
 class ReservationService:
     """Business rules for reservations (FR-18, FR-20, FR-21)."""
 
-    def __init__(self, stock_service):
-        # The stock service is passed in from outside: Pelin's StockService in the
-        # application, a fake service with the same methods in the tests.
+    def __init__(self, stock_service: StockServicePort):
+        # The stock service is passed in from outside (Dependency Inversion):
+        # Pelin's StockService in the application, FakeStockService in the tests.
         self.stock = stock_service
 
     def create(self, customer_name, product, quantity, delivery_date,

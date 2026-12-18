@@ -1,3 +1,6 @@
+from reservations.stock_port import StockServicePort
+
+
 class FakeStockError(Exception):
     pass
 
@@ -11,7 +14,7 @@ class FakeBalance:
         return self.on_hand - self.reserved
 
 
-class FakeStockService:
+class FakeStockService(StockServicePort):
     """Used in tests instead of Pelin's StockService.
 
     It has the same method names as the real service (get_balance, change_reserved, run)

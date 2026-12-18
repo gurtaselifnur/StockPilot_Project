@@ -36,18 +36,19 @@ Design decisions:
 | `StockCount`, `CountLine` (models) | Store a count session and its lines. `CountLine` is the Context of the State pattern. |
 | `CountLineState` and its subclasses | Decide which operations are allowed in each state (State pattern). |
 | `CountService` | Validates input, delegates to `CountLine`, saves the result, wraps approval in a transaction. |
+| `StockServicePort` (`reservations/stock_port.py`) | Interface (abstract class) that describes what the two modules need from the stock module: `get_balance`, `change_reserved`, `run`. |
 | `ReservationError`, `CountError` | Business rule errors shown to the user. |
 
 ### Interfaces and dependencies
 
 ```
-reservations ──uses──> inventory.StockService (Pelin)   get_balance, change_reserved, run("issue")
-counts       ──uses──> inventory.StockService (Pelin)   get_balance, run("adjustment")
+reservations ──uses──> StockServicePort <──implements── inventory.StockService (Pelin)
+counts       ──uses──> StockServicePort <──implements── FakeStockService (tests)
 reservations, counts ──reference──> catalog.Product (Sevde)
 screens (views) ──protected by──> accounts.role_required (Arzu)
 ```
 
-- The stock service is **passed into the constructor** of `ReservationService` and `CountService` (dependency injection). The application passes Pelin's `StockService`; the unit tests pass `FakeStockService`, which has the same method names. This keeps coupling low: the modules depend only on three method names, not on how stock is stored.
+- `ReservationService` and `CountService` depend on the **`StockServicePort` interface**, not on a concrete class. The stock service is **passed into their constructor** (dependency injection): the application passes Pelin's `StockService`, the unit tests pass `FakeStockService`. Both implement the same interface. This keeps coupling low: the modules know only three methods, not how stock is stored.
 - **Delivering a reservation** uses two `StockService` calls inside one transaction: first the reserved quantity is released (`change_reserved(-quantity)`), then a wholesale issue is recorded (`run("issue")`). If either fails, both are rolled back.
 - **Approving a difference** calls `run("adjustment", difference=...)`. The difference (+ or −) is applied instead of overwriting the balance, so sales made between the count and the approval are not lost.
 - Every change made through `StockService` publishes a `StockChangedEvent`. Arzu's audit log and Elif's reorder suggestions observe this event (Observer pattern), so the reservations and counts modules do not need to know about them.
@@ -131,7 +132,33 @@ def approve(self, user, stock_service):
 
 ---
 
-## SOLID Principle: Open/Closed
+## SOLID Principles
+
+### Dependency Inversion Principle
+
+**Principle:** High-level modules should not depend on low-level modules; both should depend on abstractions.
+
+**Application:** `ReservationService` and `CountService` (high-level business rules) do not depend on Pelin's `StockService` (low-level stock storage). Both depend on the `StockServicePort` interface, which the reservations module defines:
+
+```python
+# reservations/stock_port.py
+class StockServicePort(ABC):
+    @abstractmethod
+    def get_balance(self, product): ...
+    @abstractmethod
+    def change_reserved(self, product, amount, user=None): ...
+    @abstractmethod
+    def run(self, movement_type, **data): ...
+
+# reservations/services.py
+class ReservationService:
+    def __init__(self, stock_service: StockServicePort):
+        self.stock = stock_service
+```
+
+**Benefits:** the modules were developed and tested before the stock module was finished; the tests run with `FakeStockService` and need no real stock data; a change inside `StockService` does not affect the reservation or count rules. This is the "program to an interface, not an implementation" principle from the lecture.
+
+### Open/Closed Principle
 
 **Principle:** A module should be open for extension and closed for modification. A new feature should be added by writing new code, not by changing existing code.
 
@@ -178,6 +205,6 @@ is written and one line is added to `STATES`. `CountLine`, `CountService` and th
 
 ## 10. Quality Attributes
 
-- **Testability:** the services receive the stock service through their constructor, so the unit tests use `FakeStockService` instead of the real one. 11 unit tests (TC-BUS-01 – TC-BUS-11) cover normal and error scenarios.
+- **Testability:** the services receive the stock service through the `StockServicePort` interface, so the unit tests use `FakeStockService` instead of the real one. 11 unit tests (TC-BUS-01 – TC-BUS-11) cover normal and error scenarios.
 - **Maintainability:** new states can be added without changing existing code (Open/Closed); each class has a single responsibility.
 - **Reliability:** transactions keep stock and reservation/count records consistent; an approved difference cannot be applied twice.

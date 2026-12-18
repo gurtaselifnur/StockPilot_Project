@@ -2,6 +2,7 @@ from django.db import transaction
 
 from .exceptions import CountError
 from .models import CountLine, StockCount
+from reservations.stock_port import StockServicePort
 
 
 class CountService:
@@ -11,7 +12,7 @@ class CountService:
     Only a Manager can approve; this is enforced on the screens with Arzu's role check.
     """
 
-    def __init__(self, stock_service):
+    def __init__(self, stock_service: StockServicePort):
         self.stock = stock_service
 
     def start_count(self, products, user=None):

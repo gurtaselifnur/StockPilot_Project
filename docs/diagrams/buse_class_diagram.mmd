@@ -11,11 +11,21 @@ classDiagram
         +model_name
         +min_stock_level
     }
+    class StockServicePort {
+        <<interface>>
+        +get_balance(product)*
+        +change_reserved(product, amount, user)*
+        +run(movement_type, data)*
+    }
     class StockService {
         <<inventory - Pelin>>
         +get_balance(product)
         +change_reserved(product, amount, user)
         +run(movement_type, data)
+    }
+    class FakeStockService {
+        <<test double>>
+        +set_stock(product, on_hand)
     }
 
     %% ---------- Reservations ----------
@@ -31,7 +41,7 @@ classDiagram
         +check_active()
     }
     class ReservationService {
-        -stock : StockService
+        -stock : StockServicePort
         +create(customer, product, qty, date) Reservation
         +deliver(reservation, user)
         +cancel(reservation, user)
@@ -88,7 +98,7 @@ classDiagram
         <<ConcreteState>>
     }
     class CountService {
-        -stock : StockService
+        -stock : StockServicePort
         +start_count(products, user) StockCount
         +enter_count(line, counted)
         +request_recount(line)
@@ -101,7 +111,9 @@ classDiagram
 
     %% ---------- Relationships ----------
     Reservation "*" --> "1" Product : product
-    ReservationService --> StockService : uses
+    ReservationService --> StockServicePort : uses
+    StockServicePort <|.. StockService : implements
+    StockServicePort <|.. FakeStockService : implements
     ReservationService ..> Reservation : creates
     ReservationService ..> ReservationError : raises
 
@@ -112,7 +124,7 @@ classDiagram
     CountLineState <|-- PendingState
     CountLineState <|-- ApprovedState
     CountLineState <|-- RejectedState
-    PendingState ..> StockService : run("adjustment")
-    CountService --> StockService : uses
+    PendingState ..> StockServicePort : run("adjustment")
+    CountService --> StockServicePort : uses
     CountService ..> StockCount : creates
     CountService ..> CountError : raises
