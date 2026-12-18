@@ -1,12 +1,11 @@
-{% extends "catalog/base_temp.html" %}
+{% extends "base.html" %}
 {% block title %}{{ title }} – StockPilot{% endblock %}
 {% block content %}
-<p><a href="{% url 'catalog:product_list' %}">‹ Ürün listesi</a></p>
+<p><a href="{% url 'catalog:product_list' %}">‹ Product list</a></p>
 <h1>{{ title }}</h1>
-
 <form method="post" class="card stack" novalidate>
   {% csrf_token %}
   {{ form.as_div }}
-  <button type="submit">Kaydet</button>
+  <button type="submit">Save</button>
 </form>
 {% endblock %}

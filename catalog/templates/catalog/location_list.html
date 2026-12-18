@@ -1,17 +1,17 @@
-{% extends "catalog/base_temp.html" %}
-{% block title %}Lokasyonlar – StockPilot{% endblock %}
+{% extends "base.html" %}
+{% block title %}Locations – StockPilot{% endblock %}
 {% block content %}
-<h1>Lokasyonlar</h1>
+<h1>Locations</h1>
 
 <form method="post" class="card stack" novalidate>
   {% csrf_token %}
-  <h3 style="margin-top:0;">Yeni lokasyon</h3>
+  <h3 style="margin-top:0;">New location</h3>
   {{ form.as_div }}
-  <button type="submit">Ekle</button>
+  <button type="submit">Add</button>
 </form>
 
 <table>
-  <thead><tr><th>Dolap</th><th>Çekmece</th><th>Ürün sayısı</th></tr></thead>
+  <thead><tr><th>Cabinet</th><th>Drawer</th><th>Products</th></tr></thead>
   <tbody>
     {% for loc in locations %}
     <tr>
@@ -20,7 +20,7 @@
       <td>{{ loc.product_count }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="3">Henüz lokasyon yok.</td></tr>
+    <tr><td colspan="3">No locations yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>

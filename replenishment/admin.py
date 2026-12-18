@@ -1,3 +1,7 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import PurchaseRequest, PurchaseRequestLine, ReplenishmentSuggestion
+
+admin.site.register(ReplenishmentSuggestion)
+admin.site.register(PurchaseRequest)
+admin.site.register(PurchaseRequestLine)
