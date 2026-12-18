@@ -2,6 +2,9 @@ from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
 
+from accounts.decorators import role_required
+from accounts.roles import PURCHASING, WAREHOUSE
+
 from .forms import LocationForm, ProductForm, SupplierForm
 from .models import Product
 from .repositories import LocationRepository, ProductRepository, SupplierRepository
@@ -11,6 +14,7 @@ location_repo = LocationRepository()
 supplier_repo = SupplierRepository()
 
 
+@role_required(WAREHOUSE, PURCHASING)
 def product_list(request):
     q = request.GET.get("q", "")
     category = request.GET.get("category", "")
@@ -31,6 +35,7 @@ def product_list(request):
     })
 
 
+@role_required(WAREHOUSE, PURCHASING)
 def product_lookup(request):
     """Barkod okuyucu veya elle yazılan stok koduyla ürünü açar (FR-08)."""
     code = request.GET.get("code", "").strip()
@@ -41,12 +46,15 @@ def product_lookup(request):
     return redirect("catalog:product_list")
 
 
+@role_required(WAREHOUSE, PURCHASING)
 def product_detail(request, pk):
     product = product_repo.get_by_id(pk)
     if product is None:
         raise Http404("Ürün bulunamadı.")
     return render(request, "catalog/product_detail.html", {"product": product})
 
+
+@role_required(PURCHASING)
 def product_create(request):
     form = ProductForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -56,6 +64,7 @@ def product_create(request):
     return render(request, "catalog/product_form.html", {"form": form, "title": "Yeni ürün"})
 
 
+@role_required(PURCHASING)
 def product_update(request, pk):
     product = product_repo.get_by_id(pk)
     if product is None:
@@ -70,6 +79,7 @@ def product_update(request, pk):
     })
 
 
+@role_required(WAREHOUSE)
 def location_list(request):
     form = LocationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -82,12 +92,14 @@ def location_list(request):
     })
 
 
+@role_required(PURCHASING)
 def supplier_list(request):
     return render(request, "catalog/supplier_list.html", {
         "suppliers": supplier_repo.list_with_product_counts(),
     })
 
 
+@role_required(PURCHASING)
 def supplier_create(request):
     form = SupplierForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -99,6 +111,7 @@ def supplier_create(request):
     })
 
 
+@role_required(PURCHASING)
 def supplier_update(request, pk):
     supplier = supplier_repo.get_by_id(pk)
     if supplier is None:

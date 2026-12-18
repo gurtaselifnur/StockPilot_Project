@@ -1,9 +1,12 @@
 import time
 
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.roles import PURCHASING, WAREHOUSE
 from catalog.forms import ProductForm
 from catalog.models import Location, Product, Supplier
 from catalog.repositories import ProductRepository
@@ -31,6 +34,12 @@ class CatalogTestBase(TestCase):
         }
         data.update(kwargs)
         return Product(**data)
+
+    def login_as(self, role, username):
+        user = get_user_model().objects.create_user(username=username, password="test-pass-123")
+        user.groups.add(Group.objects.get(name=role))
+        self.client.force_login(user)
+        return user
 
 
 class ProductValidationTests(CatalogTestBase):
@@ -69,6 +78,10 @@ class ProductValidationTests(CatalogTestBase):
 class ProductSearchIntegrationTests(CatalogTestBase):
     """Integration testleri: form → veritabanı → arama ekranı"""
 
+    def setUp(self):
+        super().setUp()
+        self.login_as(PURCHASING, "satinalma")
+
     def test_tc_sev_04_create_then_find_by_code_and_name(self):
         """TC-SEV-04 → FR-06, FR-07, FR-08: Eklenen ürün stok kodu ve model adıyla bulunur."""
         response = self.client.post(reverse("catalog:product_create"), {
@@ -102,6 +115,10 @@ class ProductSearchIntegrationTests(CatalogTestBase):
 class SearchPerformanceTests(CatalogTestBase):
     """NFR-01: 3000 kayıtta arama 1 saniyenin altında"""
 
+    def setUp(self):
+        super().setUp()
+        self.login_as(PURCHASING, "satinalma")
+
     def test_tc_sev_06_search_under_one_second_with_3000_products(self):
         """TC-SEV-06 → NFR-01"""
         colors = ["Altın", "Nikel", "Siyah-nikel", "Antik"]
@@ -134,3 +151,35 @@ class SearchPerformanceTests(CatalogTestBase):
         elapsed = time.perf_counter() - start
         self.assertIsNotNone(product)
         self.assertLess(elapsed, 1.0)
+
+
+class AuthorizationTests(CatalogTestBase):
+    """Yetki testleri: rol bazlı erişim"""
+
+    def test_tc_sev_07_anonymous_user_redirected_to_login(self):
+        """TC-SEV-07 → FR-03: Giriş yapmamış kullanıcı ürün listesini göremez."""
+        response = self.client.get(reverse("catalog:product_list"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("login", response.url)
+
+    def test_tc_sev_08_warehouse_cannot_create_product(self):
+        """TC-SEV-08 → FR-03: Depo Personeli ürün ekleyemez (403)."""
+        self.login_as(WAREHOUSE, "depo")
+        response = self.client.post(reverse("catalog:product_create"), {
+            "stock_code": "CNA-999-ALT",
+            "model_name": "Yetkisiz ürün",
+            "color": "Altın",
+            "category": Product.Category.BAG_ACCESSORY,
+            "unit": Product.Unit.PAIR,
+            "min_stock_level": 100,
+            "default_supplier": self.supplier.pk,
+            "location": self.location.pk,
+        })
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Product.objects.exists())
+
+    def test_tc_sev_09_warehouse_can_search_and_see_locations(self):
+        """TC-SEV-09 → FR-02, FR-07, FR-09: Depo Personeli ürün arar ve lokasyonları görür."""
+        self.login_as(WAREHOUSE, "depo")
+        self.assertEqual(self.client.get(reverse("catalog:product_list")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("catalog:location_list")).status_code, 200)
