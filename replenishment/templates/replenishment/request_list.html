@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Purchase requests – StockPilot{% endblock %}
+
+{% block content %}
+    <h1>Purchase requests</h1>
+    <table>
+        <tr>
+            <th>No</th>
+            <th>Supplier</th>
+            <th>Status</th>
+            <th>Created by</th>
+            <th>Date</th>
+        </tr>
+        {% for purchase_request in purchase_requests %}
+            <tr>
+                <td><a href="{% url 'replenishment:request_detail' purchase_request.pk %}">#{{ purchase_request.pk }}</a></td>
+                <td>{{ purchase_request.supplier.name }}</td>
+                <td>{{ purchase_request.get_status_display }}</td>
+                <td>{{ purchase_request.created_by.username }}</td>
+                <td>{{ purchase_request.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">There are no requests yet.</td></tr>
+        {% endfor %}
+    </table>
+{% endblock %}
