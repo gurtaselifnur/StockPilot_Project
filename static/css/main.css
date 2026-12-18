@@ -16,7 +16,7 @@ body {
     color: var(--text);
 }
 
-/* Üst menü */
+/* Top menu */
 .navbar {
     display: flex;
     align-items: center;
@@ -50,7 +50,7 @@ body {
 }
 .navbar .user form { margin: 0; }
 
-/* Sayfa içeriği */
+/* Page content */
 main {
     max-width: 1200px;
     margin: 0 auto;
@@ -78,7 +78,7 @@ button,
     padding: 6px 14px;
 }
 
-/* Form alanları */
+/* Form fields */
 input[type="text"],
 input[type="password"],
 input[type="number"],
@@ -111,7 +111,7 @@ td {
     border-top: 1px solid var(--border);
 }
 
-/* Uyarı mesajı */
+/* Messages */
 .error {
     background: #fdecec;
     color: #b42318;
@@ -120,7 +120,7 @@ td {
     margin-bottom: 16px;
 }
 
-/* Giriş kutusu */
+/* Login box */
 .login-card {
     max-width: 380px;
     margin: 60px auto;
