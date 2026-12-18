@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,21 +13,21 @@
         {% if user.is_authenticated %}
             <nav>
                 {% block menu %}
-                    <a href="{% url 'home' %}">Ana sayfa</a>
+                    <a href="{% url 'home' %}">Home</a>
                     {% if is_warehouse or is_purchasing %}
-                        <a href="{% url 'catalog:product_list' %}">Ürünler</a>
+                        <a href="{% url 'catalog:product_list' %}">Products</a>
                     {% endif %}
                     {% if is_warehouse %}
-                        <a href="{% url 'catalog:location_list' %}">Lokasyonlar</a>
-                        <span>Stok işlemleri</span>
+                        <a href="{% url 'catalog:location_list' %}">Locations</a>
+                        <span>Stock operations</span>
                     {% endif %}
                     {% if is_purchasing %}
-                        <a href="{% url 'catalog:supplier_list' %}">Tedarikçiler</a>
+                        <a href="{% url 'catalog:supplier_list' %}">Suppliers</a>
                         <a href="{% url 'replenishment:suggestion_list' %}">Reorder suggestions</a>
                         <a href="{% url 'replenishment:request_list' %}">Purchase requests</a>
                     {% endif %}
                     {% if is_manager %}
-                        <a href="{% url 'accounts:audit_log_list' %}">Denetim kaydı</a>
+                        <a href="{% url 'accounts:audit_log_list' %}">Audit log</a>
                     {% endif %}
                 {% endblock %}
             </nav>
@@ -35,7 +35,7 @@
                 <span>{{ user.username }}</span>
                 <form method="post" action="{% url 'accounts:logout' %}">
                     {% csrf_token %}
-                    <button type="submit" class="btn-light">Çıkış</button>
+                    <button type="submit" class="btn-light">Log out</button>
                 </form>
             </div>
         {% endif %}
