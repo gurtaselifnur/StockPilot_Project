@@ -1,9 +1,14 @@
 """Replenishment business rules: creating suggestions, grouping, converting to requests (FR-27..FR-30)."""
+from datetime import timedelta
+
 from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from inventory.models import StockMovement
 
 from .models import PurchaseRequest, PurchaseRequestLine, ReplenishmentSuggestion
 from .strategies import LeadTimeStrategy
-
 
 class ReplenishmentError(Exception):
     """Business rule error that is shown to the user."""
@@ -52,7 +57,16 @@ class ReplenishmentService:
         return ReplenishmentSuggestion.objects.create(
             product=product, supplier=supplier, suggested_quantity=quantity
         )
-
+    
+    def average_daily_issue(self, product, days=30):
+        """Average quantity issued per day over the last `days` days (FR-28)."""
+        since = timezone.now() - timedelta(days=days)
+        total = StockMovement.objects.filter(
+            product=product, movement_type="issue", created_at__gte=since
+        ).aggregate(total=Sum("quantity"))["total"] or 0
+        # Issues are stored as negative numbers, so the sign is turned around.
+        return -total / days
+    
     def open_suggestions_by_supplier(self):
         """Groups open suggestions by supplier (FR-29): {supplier: [suggestion, ...]}"""
         groups = {}

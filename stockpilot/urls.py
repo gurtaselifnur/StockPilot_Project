@@ -10,5 +10,3 @@ urlpatterns = [
     path('', include('catalog.urls')),
     path('replenishment/', include('replenishment.urls')),
 ]
-
-

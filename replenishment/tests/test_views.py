@@ -15,8 +15,8 @@ class ViewTests(ServiceTestBase):
         self.s1 = self.service.create_suggestion(self.product1, available=80, avg_daily_issue=10)
         self.s2 = self.service.create_suggestion(self.product2, available=50, avg_daily_issue=0)
 
-    def test_tc_elf_16_only_purchasing_role_can_enter(self):
-        """TC-ELF-16 → FR-03: warehouse staff cannot open the suggestion screen (403); anonymous users go to the login page."""
+    def test_tc_elf_17_only_purchasing_role_can_enter(self):
+        """TC-ELF-17 → FR-03: warehouse staff cannot open the suggestion screen (403); anonymous users go to the login page."""
         url = reverse("replenishment:suggestion_list")
         self.assertEqual(self.client.get(url).status_code, 302)
 
@@ -25,8 +25,8 @@ class ViewTests(ServiceTestBase):
         self.client.force_login(warehouse_user)
         self.assertEqual(self.client.get(url).status_code, 403)
 
-    def test_tc_elf_17_list_grouped_by_supplier(self):
-        """TC-ELF-17 → FR-29: the purchasing officer sees the suggestions under supplier headings."""
+    def test_tc_elf_18_list_grouped_by_supplier(self):
+        """TC-ELF-18 → FR-29: the purchasing officer sees the suggestions under supplier headings."""
         self.client.force_login(self.user)
         response = self.client.get(reverse("replenishment:suggestion_list"))
         self.assertEqual(response.status_code, 200)
@@ -34,8 +34,8 @@ class ViewTests(ServiceTestBase):
         self.assertContains(response, "AYA-101-ALT")
         self.assertContains(response, "AYA-102-NKL")
 
-    def test_tc_elf_18_create_request_from_screen(self):
-        """TC-ELF-18 → FR-30: the selected suggestion is converted with the entered quantity; the unselected one stays open."""
+    def test_tc_elf_19_create_request_from_screen(self):
+        """TC-ELF-19 → FR-30: the selected suggestion is converted with the entered quantity; the unselected one stays open."""
         self.client.force_login(self.user)
         response = self.client.post(reverse("replenishment:create_request"), {
             "selected": [self.s1.id],
@@ -48,8 +48,8 @@ class ViewTests(ServiceTestBase):
         self.s2.refresh_from_db()
         self.assertEqual(self.s2.status, "open")
 
-    def test_tc_elf_19_invalid_quantity_shows_error(self):
-        """TC-ELF-19 → FR-30, NFR-03: a negative quantity shows an error message and no request is created."""
+    def test_tc_elf_20_invalid_quantity_shows_error(self):
+        """TC-ELF-20 → FR-30, NFR-03: a negative quantity shows an error message and no request is created."""
         self.client.force_login(self.user)
         response = self.client.post(reverse("replenishment:create_request"), {
             "selected": [self.s1.id],
@@ -58,8 +58,8 @@ class ViewTests(ServiceTestBase):
         self.assertContains(response, "Quantity must be at least 1.")
         self.assertEqual(PurchaseRequest.objects.count(), 0)
 
-    def test_tc_elf_20_change_status_from_screen(self):
-        """TC-ELF-20 → FR-30: the status changes from the screen; a transition that is not allowed shows an error message."""
+    def test_tc_elf_21_change_status_from_screen(self):
+        """TC-ELF-21 → FR-30: the status changes from the screen; a transition that is not allowed shows an error message."""
         self.client.force_login(self.user)
         purchase_request = self.service.convert_to_request({self.s1.id: 90}, self.user)
         url = reverse("replenishment:change_status", args=[purchase_request.pk])
