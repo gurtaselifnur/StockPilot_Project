@@ -1,0 +1,21 @@
+---
+title: Automatic reorder suggestion (FR-27, FR-28)
+---
+sequenceDiagram
+    autonumber
+    actor WS as Warehouse Staff
+    participant SS as StockService
+    participant EP as StockEventPublisher
+    participant RL as ReplenishmentListener
+    participant RS as ReplenishmentService
+    participant ST as LeadTimeStrategy
+
+    WS->>SS: issue stock
+    SS->>EP: publish(StockChangedEvent)
+    EP->>RL: on_stock_changed(event)
+    RL->>RS: create_suggestion(product, available, average)
+    opt available < minimum
+        RS->>ST: calculate(...)
+        ST-->>RS: quantity
+        RS->>RS: save suggestion
+    end

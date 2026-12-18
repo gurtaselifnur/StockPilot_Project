@@ -6,11 +6,11 @@ from catalog.models import Product, Supplier
 
 
 class ReplenishmentSuggestion(models.Model):
-    """Sipariş önerisi: minimum seviyenin altına düşen ürün için oluşur (FR-27)."""
+    """Reorder suggestion: created for a product that falls below its minimum level (FR-27)."""
 
     STATUS_CHOICES = [
-        ("open", "Açık"),
-        ("converted", "Talebe çevrildi"),
+        ("open", "Open"),
+        ("converted", "Converted to request"),
     ]
 
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
@@ -24,13 +24,13 @@ class ReplenishmentSuggestion(models.Model):
 
 
 class PurchaseRequest(models.Model):
-    """Satın alma talebi: tek bir tedarikçiye gönderilir (FR-30)."""
+    """Purchase request: sent to a single supplier (FR-30)."""
 
     STATUS_CHOICES = [
-        ("draft", "Taslak"),
-        ("sent", "Gönderildi"),
-        ("received", "Teslim alındı"),
-        ("cancelled", "İptal"),
+        ("draft", "Draft"),
+        ("sent", "Sent"),
+        ("received", "Received"),
+        ("cancelled", "Cancelled"),
     ]
 
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT)
@@ -39,11 +39,11 @@ class PurchaseRequest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Talep #{self.pk} - {self.supplier.name}"
+        return f"Request #{self.pk} - {self.supplier.name}"
 
 
 class PurchaseRequestLine(models.Model):
-    """Talepteki bir ürün satırı."""
+    """One product line of a request."""
 
     request = models.ForeignKey(PurchaseRequest, on_delete=models.CASCADE, related_name="lines")
     product = models.ForeignKey(Product, on_delete=models.PROTECT)
@@ -51,4 +51,3 @@ class PurchaseRequestLine(models.Model):
 
     def __str__(self):
         return f"{self.product.stock_code} x {self.quantity}"
-    

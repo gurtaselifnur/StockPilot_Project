@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Request #{{ purchase_request.pk }} – StockPilot{% endblock %}
+
+{% block content %}
+    <p><a href="{% url 'replenishment:request_list' %}">← All requests</a></p>
+    <h1>Request #{{ purchase_request.pk }}</h1>
+    <p>
+        <strong>Supplier:</strong> {{ purchase_request.supplier.name }}<br>
+        <strong>Status:</strong> {{ purchase_request.get_status_display }}<br>
+        <strong>Created by:</strong> {{ purchase_request.created_by.username }},
+        {{ purchase_request.created_at|date:"d.m.Y H:i" }}
+    </p>
+
+    <table>
+        <tr>
+            <th>Stock code</th>
+            <th>Product</th>
+            <th>Quantity</th>
+        </tr>
+        {% for line in purchase_request.lines.all %}
+            <tr>
+                <td>{{ line.product.stock_code }}</td>
+                <td>{{ line.product.model_name }} ({{ line.product.color }})</td>
+                <td>{{ line.quantity }}</td>
+            </tr>
+        {% endfor %}
+    </table>
+
+    <p>
+        {% for status, label in next_statuses %}
+            <form method="post" action="{% url 'replenishment:change_status' purchase_request.pk %}" style="display: inline">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="{{ status }}">
+                <button type="submit" class="btn">{{ label }}</button>
+            </form>
+        {% empty %}
+            This request is closed; its status can no longer be changed.
+        {% endfor %}
+    </p>
+{% endblock %}
