@@ -1,36 +1,36 @@
-{% extends "catalog/base_temp.html" %}
-{% block title %}Ürünler – StockPilot{% endblock %}
+{% extends "base.html" %}
+{% block title %}Products – StockPilot{% endblock %}
 {% block content %}
-<h1>Ürünler</h1>
-<p><a class="btn" href="{% url 'catalog:product_create' %}">+ Yeni ürün</a></p>
+<h1>Products</h1>
+<p><a class="btn" href="{% url 'catalog:product_create' %}">+ New product</a></p>
 
 <form class="inline" method="get" action="{% url 'catalog:product_lookup' %}">
-  <input name="code" placeholder="Barkod okut veya stok kodu yaz" autofocus>
-  <button type="submit">Ürünü aç</button>
+  <input name="code" placeholder="Scan barcode or type stock code" autofocus>
+  <button type="submit">Open product</button>
 </form>
 
 <form class="inline" method="get">
-  <input name="q" value="{{ q }}" placeholder="Stok kodu, model veya renk">
+  <input name="q" value="{{ q }}" placeholder="Stock code, model or color">
   <select name="category">
-    <option value="">Tüm kategoriler</option>
+    <option value="">All categories</option>
     {% for value, label in categories %}
       <option value="{{ value }}" {% if value == category %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
   <select name="color">
-    <option value="">Tüm renkler</option>
+    <option value="">All colors</option>
     {% for c in colors %}
       <option value="{{ c }}" {% if c == color %}selected{% endif %}>{{ c }}</option>
     {% endfor %}
   </select>
-  <button type="submit">Ara</button>
+  <button type="submit">Search</button>
 </form>
 
-<p>{{ page_obj.paginator.count }} ürün bulundu.</p>
+<p>{{ page_obj.paginator.count }} products found.</p>
 
 <table>
   <thead>
-    <tr><th>Stok kodu</th><th>Model</th><th>Renk</th><th>Kategori</th><th>Lokasyon</th><th>Tedarikçi</th><th>Min. seviye</th></tr>
+    <tr><th>Stock code</th><th>Model</th><th>Color</th><th>Category</th><th>Location</th><th>Supplier</th><th>Min. level</th></tr>
   </thead>
   <tbody>
     {% for p in page_obj %}
@@ -44,14 +44,14 @@
       <td>{{ p.min_stock_level }} {{ p.get_unit_display|lower }}</td>
     </tr>
     {% empty %}
-    <tr><td colspan="7">Aramaya uygun ürün yok.</td></tr>
+    <tr><td colspan="7">No products match your search.</td></tr>
     {% endfor %}
   </tbody>
 </table>
 
 <div class="pager">
-  {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">‹ Önceki</a>{% endif %}
-  <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-  {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Sonraki ›</a>{% endif %}
+  {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}">‹ Previous</a>{% endif %}
+  <span>Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}">Next ›</a>{% endif %}
 </div>
 {% endblock %}
