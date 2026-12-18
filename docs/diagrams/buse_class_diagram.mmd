@@ -1,10 +1,10 @@
 ---
-title: Buse – Rezervasyon ve Sayım Modülleri (Class Diyagramı)
+title: Buse – Reservation and Stock Count Modules (Class Diagram)
 ---
 classDiagram
     direction LR
 
-    %% ---------- Diğer modüllerden kullanılan sınıflar ----------
+    %% ---------- Classes used from other modules ----------
     class Product {
         <<catalog - Sevde>>
         +stock_code
@@ -18,7 +18,7 @@ classDiagram
         +run(movement_type, data)
     }
 
-    %% ---------- Rezervasyon ----------
+    %% ---------- Reservations ----------
     class Reservation {
         +customer_name
         +quantity
@@ -39,7 +39,7 @@ classDiagram
     }
     class ReservationError
 
-    %% ---------- Sayım ve State deseni ----------
+    %% ---------- Stock count and State pattern ----------
     class StockCount {
         +started_by
         +started_at
@@ -99,20 +99,20 @@ classDiagram
     }
     class CountError
 
-    %% ---------- İlişkiler ----------
+    %% ---------- Relationships ----------
     Reservation "*" --> "1" Product : product
-    ReservationService --> StockService : kullanır
-    ReservationService ..> Reservation : oluşturur
-    ReservationService ..> ReservationError : fırlatır
+    ReservationService --> StockService : uses
+    ReservationService ..> Reservation : creates
+    ReservationService ..> ReservationError : raises
 
     StockCount "1" *-- "1..*" CountLine : lines
     CountLine "*" --> "1" Product : product
-    CountLine --> CountLineState : o anki durum
+    CountLine --> CountLineState : current state
     CountLineState <|-- CountingState
     CountLineState <|-- PendingState
     CountLineState <|-- ApprovedState
     CountLineState <|-- RejectedState
     PendingState ..> StockService : run("adjustment")
-    CountService --> StockService : kullanır
-    CountService ..> StockCount : oluşturur
-    CountService ..> CountError : fırlatır
+    CountService --> StockService : uses
+    CountService ..> StockCount : creates
+    CountService ..> CountError : raises

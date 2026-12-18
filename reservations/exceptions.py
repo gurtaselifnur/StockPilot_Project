@@ -1,3 +1,3 @@
 class ReservationError(Exception):
-    """Bir rezervasyon kuralı ihlal edildiğinde fırlatılır."""
+    """Raised when a reservation business rule is violated."""
     pass

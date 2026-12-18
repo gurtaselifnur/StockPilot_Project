@@ -1,11 +1,11 @@
 """
-State deseni: sayım satırının (CountLine) durumları (FR-23, FR-24, FR-25).
+State pattern: the states of a count line (CountLine) (FR-23, FR-24, FR-25).
 
-Her durum, o durumdayken hangi işlemlere izin verildiğini kendisi bilir.
+Each state knows which operations are allowed while the line is in that state.
 
-    Sayımda  --düzeltme öner-->  Bekliyor
-    Bekliyor --onayla-->         Onaylandı   (fark stoğa yansır)
-    Bekliyor --reddet-->         Reddedildi  (stok değişmez)
+    Counting --propose adjustment-->  Pending
+    Pending  --approve-->             Approved   (the difference is applied to stock)
+    Pending  --reject-->              Rejected   (stock does not change)
 """
 from django.utils import timezone
 
@@ -13,50 +13,50 @@ from .exceptions import CountError
 
 
 class CountLineState:
-    """Tüm durumların ana sınıfı. Varsayılan davranış: işleme izin verme."""
+    """Base class of all states. Default behaviour: the operation is not allowed."""
 
-    status = ""  # veritabanında saklanan ad
-    name = ""    # ekranda gösterilen ad
+    status = ""  # name stored in the database
+    name = ""    # name shown on screen
 
     def enter_count(self, line, counted_quantity):
-        self.not_allowed("sayılan miktar girişi")
+        self.not_allowed("entering a counted quantity")
 
     def request_recount(self, line):
-        self.not_allowed("yeniden sayım")
+        self.not_allowed("requesting a recount")
 
     def propose(self, line, reason, explanation, user):
-        self.not_allowed("düzeltme önerisi")
+        self.not_allowed("proposing an adjustment")
 
     def approve(self, line, user, stock_service):
-        self.not_allowed("onay")
+        self.not_allowed("approval")
 
     def reject(self, line, user):
-        self.not_allowed("ret")
+        self.not_allowed("rejection")
 
     def not_allowed(self, action):
-        raise CountError(f"'{self.name}' durumundaki bir kayıt için {action} yapılamaz.")
+        raise CountError(f"A line in '{self.name}' state does not allow {action}.")
 
 
 class CountingState(CountLineState):
-    """Sayımda: miktar girilebilir, yeniden sayılabilir, düzeltme önerilebilir."""
+    """Counting: a quantity can be entered, recounted, or an adjustment proposed."""
 
     status = "counting"
-    name = "Sayımda"
+    name = "Counting"
 
     def enter_count(self, line, counted_quantity):
         line.counted_quantity = counted_quantity
-        line.difference = counted_quantity - line.recorded_quantity  # fark otomatik hesaplanır
+        line.difference = counted_quantity - line.recorded_quantity  # calculated automatically
 
     def request_recount(self, line):
-        # FR-23: girilen miktar silinir, ürün yeniden sayılır
+        # FR-23: the entered quantity is cleared and the product is counted again
         line.counted_quantity = None
         line.difference = None
 
     def propose(self, line, reason, explanation, user):
         if line.counted_quantity is None:
-            raise CountError("Önce sayılan miktar girilmelidir.")
+            raise CountError("The counted quantity must be entered first.")
         if line.difference == 0:
-            raise CountError("Fark olmayan bir kayıt için düzeltme önerilemez.")
+            raise CountError("An adjustment cannot be proposed when there is no difference.")
         line.reason = reason
         line.explanation = explanation
         line.proposed_by = user
@@ -64,13 +64,13 @@ class CountingState(CountLineState):
 
 
 class PendingState(CountLineState):
-    """Bekliyor: Yönetici onaylayabilir veya reddedebilir."""
+    """Pending: a Manager can approve or reject."""
 
     status = "pending"
-    name = "Bekliyor"
+    name = "Pending"
 
     def approve(self, line, user, stock_service):
-        # FR-25: düzeltme ancak onaylanınca stoğa yansır
+        # FR-25: the adjustment reaches the stock only after approval
         stock_service.run(
             "adjustment",
             product=line.product,
@@ -89,20 +89,20 @@ class PendingState(CountLineState):
 
 
 class ApprovedState(CountLineState):
-    """Onaylandı: son durum, hiçbir işleme izin vermez."""
+    """Approved: final state, no operation is allowed."""
 
     status = "approved"
-    name = "Onaylandı"
+    name = "Approved"
 
 
 class RejectedState(CountLineState):
-    """Reddedildi: son durum, hiçbir işleme izin vermez."""
+    """Rejected: final state, no operation is allowed."""
 
     status = "rejected"
-    name = "Reddedildi"
+    name = "Rejected"
 
 
-# Veritabanındaki durum adı -> durum sınıfı
+# Status name in the database -> state class
 STATES = {
     "counting": CountingState,
     "pending": PendingState,

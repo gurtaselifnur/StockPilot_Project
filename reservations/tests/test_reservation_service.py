@@ -10,10 +10,10 @@ from reservations.tests.fake_stock import FakeStockError, FakeStockService
 
 
 def make_product():
-    supplier = Supplier.objects.create(name="Test Tedarikçi")
-    location = Location.objects.create(cabinet="Dolap A", drawer="Çekmece 1")
+    supplier = Supplier.objects.create(name="Test Supplier")
+    location = Location.objects.create(cabinet="Cabinet A", drawer="Drawer 1")
     return Product.objects.create(
-        stock_code="AYA-101-ALT", model_name="Ayakkabı tokası", color="Altın",
+        stock_code="AYA-101-ALT", model_name="Shoe buckle", color="Gold",
         category=Product.Category.SHOE_ACCESSORY, default_supplier=supplier, location=location,
     )
 
@@ -21,17 +21,17 @@ def make_product():
 class ReservationServiceTests(TestCase):
 
     def setUp(self):
-        """Her testten önce: 10 adet stoğu olan bir ürün hazırlanır."""
+        """Before each test: a product with 10 units in stock is prepared."""
         self.product = make_product()
         self.stock = FakeStockService()
         self.stock.set_stock(self.product, 10)
         self.service = ReservationService(self.stock)
 
-    def create_reservation(self, quantity, customer_name="Yıldız Ayakkabı"):
+    def create_reservation(self, quantity, customer_name="Yildiz Shoes"):
         return self.service.create(customer_name, self.product, quantity, date(2026, 12, 20))
 
     def test_TC_BUS_01_reservation_lowers_available_not_on_hand(self):
-        """TC-BUS-01 (FR-18, FR-19): Rezervasyon kullanılabilir miktarı düşürür, eldeki miktarı değiştirmez."""
+        """TC-BUS-01 (FR-18, FR-19): A reservation lowers the available quantity but not the on-hand quantity."""
         self.create_reservation(8)
 
         balance = self.stock.get_balance(self.product)
@@ -40,18 +40,18 @@ class ReservationServiceTests(TestCase):
         self.assertEqual(balance.available(), 2)
 
     def test_TC_BUS_02_reserved_stock_cannot_be_reserved_again(self):
-        """TC-BUS-02 (FR-16, FR-21, B-10): Ayrılmış mal başka müşteriye ayrılamaz; stoğu tutan rezervasyon gösterilir."""
-        self.create_reservation(8, "Yıldız Ayakkabı")
+        """TC-BUS-02 (FR-16, FR-21, B-10): Reserved stock cannot be reserved for another customer; the holding reservation is shown."""
+        self.create_reservation(8, "Yildiz Shoes")
 
         with self.assertRaises(FakeStockError):
-            self.create_reservation(5, "Deniz Çanta")
+            self.create_reservation(5, "Deniz Bags")
 
         holding = self.service.holding_reservations(self.product)
         self.assertEqual(len(holding), 1)
-        self.assertEqual(holding[0].customer_name, "Yıldız Ayakkabı")
+        self.assertEqual(holding[0].customer_name, "Yildiz Shoes")
 
     def test_TC_BUS_03_delivery_reduces_on_hand_and_reserved(self):
-        """TC-BUS-03 (FR-20): Teslimde eldeki ve ayrılmış miktar birlikte düşer."""
+        """TC-BUS-03 (FR-20): On delivery, the on-hand and reserved quantities decrease together."""
         reservation = self.create_reservation(8)
 
         self.service.deliver(reservation)
@@ -64,7 +64,7 @@ class ReservationServiceTests(TestCase):
         self.assertEqual(self.stock.movements, ["issue"])
 
     def test_TC_BUS_04_cancel_releases_reserved_stock(self):
-        """TC-BUS-04 (FR-20): İptalde ayrılan miktar serbest kalır; iptal edilen rezervasyon teslim edilemez."""
+        """TC-BUS-04 (FR-20): Cancelling releases the reserved quantity; a cancelled reservation cannot be delivered."""
         reservation = self.create_reservation(8)
 
         self.service.cancel(reservation)
@@ -76,7 +76,7 @@ class ReservationServiceTests(TestCase):
             self.service.deliver(reservation)
 
     def test_TC_BUS_05_invalid_input_is_rejected(self):
-        """TC-BUS-05 (FR-18, NFR-03): Sıfır miktar veya boş müşteri adıyla rezervasyon oluşturulamaz."""
+        """TC-BUS-05 (FR-18, NFR-03): A reservation cannot be created with zero quantity or an empty customer name."""
         with self.assertRaises(ReservationError):
             self.create_reservation(0)
         with self.assertRaises(ReservationError):

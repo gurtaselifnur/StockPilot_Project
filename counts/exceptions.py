@@ -1,3 +1,3 @@
 class CountError(Exception):
-    """Bir sayım kuralı ihlal edildiğinde fırlatılır."""
+    """Raised when a stock count business rule is violated."""
     pass
