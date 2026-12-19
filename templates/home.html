@@ -26,6 +26,54 @@
         </table>
     {% endif %}
 
+    {% if is_warehouse %}
+        <h2>Open reservations</h2>
+        <p><a href="{% url 'reservations:reservation_list' %}">All reservations</a></p>
+        <table>
+            <tr>
+                <th>Delivery date</th>
+                <th>Customer</th>
+                <th>Stock code</th>
+                <th>Quantity</th>
+            </tr>
+            {% for reservation in open_reservations %}
+                <tr>
+                    <td>{{ reservation.delivery_date|date:"d.m.Y" }}</td>
+                    <td>{{ reservation.customer_name }}</td>
+                    <td>{{ reservation.product.stock_code }}</td>
+                    <td>{{ reservation.quantity }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4">There are no open reservations.</td></tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+    {% if is_manager %}
+        <h2>Differences waiting for approval</h2>
+        <p><a href="{% url 'counts:pending_list' %}">Approve or reject</a></p>
+        <table>
+            <tr>
+                <th>Stock code</th>
+                <th>Recorded</th>
+                <th>Counted</th>
+                <th>Difference</th>
+                <th>Proposed by</th>
+            </tr>
+            {% for line in pending_adjustments %}
+                <tr>
+                    <td>{{ line.product.stock_code }}</td>
+                    <td>{{ line.recorded_quantity }}</td>
+                    <td>{{ line.counted_quantity }}</td>
+                    <td>{{ line.difference }}</td>
+                    <td>{{ line.proposed_by.username }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5">No difference is waiting for approval.</td></tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
     {% if is_purchasing %}
         <h2>Purchasing</h2>
         <p>

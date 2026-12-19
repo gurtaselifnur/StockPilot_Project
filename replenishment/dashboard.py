@@ -1,5 +1,7 @@
 """Data for the home page summary (FR-32)."""
 from catalog.models import Product
+from counts.models import CountLine
+from reservations.models import Reservation
 
 from .models import PurchaseRequest, ReplenishmentSuggestion
 
@@ -24,3 +26,11 @@ class DashboardService:
     def open_purchase_requests(self):
         """Requests that are not finished yet (draft or sent)."""
         return PurchaseRequest.objects.filter(status__in=["draft", "sent"]).select_related("supplier")
+
+    def open_reservations(self):
+        """Active reservations, the nearest delivery date first (Buse's module)."""
+        return Reservation.objects.filter(status=Reservation.ACTIVE).select_related("product")
+
+    def pending_adjustments(self):
+        """Count differences waiting for the manager's approval (Buse's module)."""
+        return CountLine.objects.filter(status="pending").select_related("product", "proposed_by")
