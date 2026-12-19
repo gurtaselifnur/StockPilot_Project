@@ -10,6 +10,8 @@ urlpatterns = [
     path('', include('catalog.urls')),
     path('', include('inventory.urls')),
     path('replenishment/', include('replenishment.urls')),
+    path('reservations/', include('reservations.urls')),
+    path('counts/', include('counts.urls')),
 ]
 
 

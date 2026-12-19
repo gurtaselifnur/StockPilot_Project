@@ -41,8 +41,8 @@ class ReservationService:
 
     def deliver(self, reservation, user=None):
         """FR-20: A delivered reservation becomes a wholesale issue."""
-        reservation.mark_delivered()  # raises an error if not active
         with transaction.atomic():
+            reservation.mark_delivered()  # raises an error if not active
             # First the reserved quantity is released, then the same quantity is issued as a sale
             self.stock.change_reserved(reservation.product, -reservation.quantity, user)
             self.stock.run(
@@ -58,8 +58,8 @@ class ReservationService:
 
     def cancel(self, reservation, user=None):
         """FR-20: The quantity of a cancelled reservation is released."""
-        reservation.mark_cancelled()  # raises an error if not active
         with transaction.atomic():
+            reservation.mark_cancelled()  # raises an error if not active
             self.stock.change_reserved(reservation.product, -reservation.quantity, user)
             reservation.save()
         return reservation
