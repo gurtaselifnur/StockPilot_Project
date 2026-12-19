@@ -16,8 +16,9 @@ def home(request):
         'critical_stocks': dashboard.critical_stocks(),
         'open_suggestion_count': dashboard.open_suggestion_count(),
         'open_purchase_requests': dashboard.open_purchase_requests(),
+        'open_reservations': dashboard.open_reservations(),
+        'pending_adjustments': dashboard.pending_adjustments(),
     })
-
 
 @role_required(MANAGER)
 def audit_log_list(request):

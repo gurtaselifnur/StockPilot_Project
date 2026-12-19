@@ -1,11 +1,14 @@
+from datetime import date, timedelta
+
 from django.contrib.auth.models import Group, User
 from django.urls import reverse
 
-from accounts.roles import PURCHASING, WAREHOUSE
+from accounts.roles import MANAGER, PURCHASING, WAREHOUSE
+from counts.models import CountLine, StockCount
 from inventory.services import StockService
 from replenishment.dashboard import DashboardService
 from replenishment.tests.test_services import ServiceTestBase
-
+from reservations.models import Reservation
 
 class DashboardTests(ServiceTestBase):
     """Home page summary (FR-32). product1, product2, product3 have a minimum level of 100."""
@@ -50,3 +53,50 @@ class DashboardTests(ServiceTestBase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Critical stock")
         self.assertNotContains(response, "Open reorder suggestions")
+    
+    def reserve(self, customer, days_from_today, status=Reservation.ACTIVE):
+        return Reservation.objects.create(
+            customer_name=customer, product=self.product1, quantity=10,
+            delivery_date=date.today() + timedelta(days=days_from_today), status=status,
+        )
+
+    def pending_line(self):
+        stock_count = StockCount.objects.create(started_by=self.user)
+        return CountLine.objects.create(
+            stock_count=stock_count, product=self.product1, recorded_quantity=50,
+            counted_quantity=47, difference=-3, status="pending", proposed_by=self.user,
+        )
+
+    def test_tc_elf_31_open_reservations(self):
+        """TC-ELF-31 → FR-32: only active reservations are listed, the nearest delivery date first."""
+        later = self.reserve("Shoe Factory A", 10)
+        sooner = self.reserve("Bag Workshop B", 2)
+        self.reserve("Old Customer", 1, status=Reservation.DELIVERED)
+        self.assertEqual(list(DashboardService().open_reservations()), [sooner, later])
+
+    def test_tc_elf_32_pending_adjustments(self):
+        """TC-ELF-32 → FR-32: only count differences in the pending state are listed."""
+        line = self.pending_line()
+        approved = self.pending_line()
+        approved.status = "approved"
+        approved.save()
+        self.assertEqual(list(DashboardService().pending_adjustments()), [line])
+
+    def test_tc_elf_33_home_page_sections_by_role(self):
+        """TC-ELF-33 → FR-32, FR-03: warehouse staff see reservations, only the manager sees pending differences."""
+        self.reserve("Shoe Factory A", 3)
+        self.pending_line()
+
+        warehouse_user = User.objects.create_user("warehouse1", password="Test.2026a")
+        warehouse_user.groups.add(Group.objects.get(name=WAREHOUSE))
+        self.client.force_login(warehouse_user)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Shoe Factory A")
+        self.assertNotContains(response, "Differences waiting for approval")
+
+        manager = User.objects.create_user("manager1", password="Test.2026a")
+        manager.groups.add(Group.objects.get(name=MANAGER))
+        self.client.force_login(manager)
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Differences waiting for approval")
+        self.assertContains(response, "-3")
