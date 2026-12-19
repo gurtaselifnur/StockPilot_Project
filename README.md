@@ -2,21 +2,21 @@
 
 StockPilot is a web application for a small retailer or wholesaler. It records daily stock movements, corrects differences between recorded and actual stock with a reason, and suggests purchase orders before stock runs out.
 
-Software Design Patterns course project. Requirements come from the project brief and an interview with a shoe, bag and accessory business (see `docs/`).
+Software Design Patterns course project. Requirements come from the project brief and an interview with a shoe, bag and accessory business. Use cases, diagrams and the traceability matrix are in `docs/`.
 
 ## Features
 
 | Module | What it does | Requirements | Design pattern |
 | --- | --- | --- | --- |
-| `accounts` | Login, roles, role-based menu, audit log | FR-01 – FR-05 | Observer (audit log listener) |
-| `catalog` | Products, locations, suppliers, search, barcode lookup | FR-06 – FR-11 | Repository |
+| `accounts` | Login, roles, role-based menu, audit log | FR-01 – FR-04 (FR-05 through Django admin) | Observer (audit log listener) |
+| `catalog` | Products, locations, suppliers, search, barcode / stock code lookup | FR-06 – FR-11 | Repository |
 | `inventory` | Goods receipt, issue, transfer, stock balance, movement history | FR-12 – FR-17 | Factory |
 | `reservations`, `counts` | Reservations, stock counts, difference approval | FR-18 – FR-26 | State |
 | `replenishment` | Reorder suggestions and purchase requests | FR-27 – FR-32 | Strategy, Observer |
 
 ## Requirements
 
-- Python 3.10 or newer (tested with 3.13)
+- Python 3.10 or newer (tested with 3.13 and 3.14)
 - Git
 - No separate database server is needed; the project uses SQLite.
 
@@ -87,7 +87,7 @@ All tests should pass. Test IDs (for example `TC-PEL-04`) are written in each te
 
 ## Usage flow
 
-1. **Log in** as `manager1`. The menu shows the pages allowed for the user's roles. The home page shows a summary: products below their minimum level and open purchase requests.
+1. **Log in** as `manager1`. The menu shows the pages allowed for the user's roles. The home page shows a summary for the user's roles: products below their minimum level, open reservations, open reorder suggestions and purchase requests, and (for the Manager) differences waiting for approval.
 2. **Products:** add a product, choose its location and find it by stock code.
 3. **Stock operations:** open a product and use the buttons at the bottom of the page.
    - *Goods receipt:* enter the quantity on the delivery note and the counted quantity. If they differ, a note is required.
@@ -95,8 +95,11 @@ All tests should pass. Test IDs (for example `TC-PEL-04`) are written in each te
    - *Transfer:* move the product to another location.
 
    The stock panel shows the on-hand, reserved and available quantities and the movement history.
-4. **Reservations and stock counts:** under *Reservations*, reserve stock for a customer, then try to sell the reserved stock (it is rejected). Under *Stock counts*, start a count, enter the counted quantity and propose an adjustment with a reason. A Manager approves or rejects it under *Pending differences*; all decisions are listed under *Adjustment history*.
-5. **Replenishment:** when the available quantity falls below the minimum, a reorder suggestion is created automatically (*Reorder suggestions*). A Purchasing Officer turns suggestions into a purchase request (*Purchase requests*). When a request is marked *Received*, each line has a *Goods receipt* link that opens the receipt form with the delivery note quantity already filled in.
+4. **Audit log:** log in as `manager1` and open *Audit log* in the menu. Every stock change is listed with the user, date and time, and action. Other roles get a 403 error on this page.
+5. **Reservations and stock counts:** under *Reservations*, reserve stock for a customer, then try to sell the reserved stock (it is rejected). Under *Stock counts*, start a count, enter the counted quantity and propose an adjustment with a reason. A Manager approves or rejects it under *Pending differences*; all decisions are listed under *Adjustment history*.
+6. **Replenishment:** when the available quantity falls below the minimum, a reorder suggestion is created automatically (*Reorder suggestions*). A Purchasing Officer turns suggestions into a purchase request (*Purchase requests*). When a request is marked *Received*, each line has a *Goods receipt* link that opens the receipt form with the delivery note quantity already filled in (visible to users who also have the Warehouse Staff role, e.g. `multirole1` or `manager1`).
+
+   Demo tip: the sample products have no stock yet, so all of them appear as critical on the home page. To see an automatic suggestion, first receive more than the minimum level for a product, then issue enough to fall below it.
 
 ## Project structure
 
@@ -140,5 +143,3 @@ Rules:
 | Pelin Başıbüyük | Inventory: stock movements and balances | README, Git workflow |
 | Busenaz Erdoğan | Reservations, counts, difference approval | Requirements document, use cases |
 | Elif Nur Gürtaş | Replenishment and purchasing | AI usage log, presentation |
-
-
