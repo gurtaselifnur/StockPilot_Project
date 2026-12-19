@@ -10,6 +10,7 @@ from replenishment.dashboard import DashboardService
 from replenishment.tests.test_services import ServiceTestBase
 from reservations.models import Reservation
 
+
 class DashboardTests(ServiceTestBase):
     """Home page summary (FR-32). product1, product2, product3 have a minimum level of 100."""
 
@@ -53,7 +54,7 @@ class DashboardTests(ServiceTestBase):
         response = self.client.get(reverse("home"))
         self.assertContains(response, "Critical stock")
         self.assertNotContains(response, "Open reorder suggestions")
-    
+
     def reserve(self, customer, days_from_today, status=Reservation.ACTIVE):
         return Reservation.objects.create(
             customer_name=customer, product=self.product1, quantity=10,

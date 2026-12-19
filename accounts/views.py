@@ -20,6 +20,7 @@ def home(request):
         'pending_adjustments': dashboard.pending_adjustments(),
     })
 
+
 @role_required(MANAGER)
 def audit_log_list(request):
     logs = AuditLog.objects.select_related('user', 'product')[:200]

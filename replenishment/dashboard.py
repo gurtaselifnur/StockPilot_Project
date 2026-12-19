@@ -27,7 +27,6 @@ class DashboardService:
         """Requests that are not finished yet (draft or sent)."""
         return PurchaseRequest.objects.filter(status__in=["draft", "sent"]).select_related("supplier")
 
-    
     def open_reservations(self):
         """Active reservations, the nearest delivery date first (Buse's module)."""
         return Reservation.objects.filter(status=Reservation.ACTIVE).select_related("product")
