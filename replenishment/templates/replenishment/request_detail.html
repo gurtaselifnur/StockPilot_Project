@@ -17,12 +17,16 @@
             <th>Stock code</th>
             <th>Product</th>
             <th>Quantity</th>
+            {% if purchase_request.status == "received" and is_warehouse %}<th></th>{% endif %}
         </tr>
         {% for line in purchase_request.lines.all %}
             <tr>
                 <td>{{ line.product.stock_code }}</td>
                 <td>{{ line.product.model_name }} ({{ line.product.color }})</td>
                 <td>{{ line.quantity }}</td>
+                {% if purchase_request.status == "received" and is_warehouse %}
+                    <td><a href="{% url 'inventory:receive' line.product.pk %}?receipt_quantity={{ line.quantity }}">Goods receipt</a></td>
+                {% endif %}
             </tr>
         {% endfor %}
     </table>
