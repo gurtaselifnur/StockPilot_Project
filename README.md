@@ -2,7 +2,7 @@
 
 StockPilot is a web application for a small retailer or wholesaler. It records daily stock movements, corrects differences between recorded and actual stock with a reason, and suggests purchase orders before stock runs out.
 
-Software Design Patterns course project. Requirements come from the project brief and an interview with a shoe, bag and accessory business. Use cases, diagrams and the traceability matrix are in `docs/`.
+Software Design Patterns course project. Requirements come from the project brief and an industry visit to Arar Toka, a shop that sells shoe and bag accessories (interview on 9 December 2026, follow-up call on 14 December 2026). The industry visit summary, the stakeholder interview, use cases, diagrams and the traceability matrix are in `docs/`.
 
 ## Features
 
@@ -113,7 +113,7 @@ counts/          stock counts and difference approval
 replenishment/   reorder suggestions and purchase requests
 templates/       shared page layout (base.html)
 static/          CSS
-docs/            requirements, use cases, diagrams, traceability matrix
+docs/            industry visit summary, stakeholder interview, use cases, diagrams, traceability matrix, SDD contributions
 ```
 
 Each module follows the same layers: `models.py` (data), `repositories.py` or the ORM (data access), `services.py` (business rules), `views.py` and `templates/` (screens), `tests/`.
