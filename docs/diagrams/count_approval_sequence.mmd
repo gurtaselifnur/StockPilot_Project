@@ -1,0 +1,68 @@
+---
+title: Count → Difference → Approval → Adjustment
+---
+sequenceDiagram
+    autonumber
+    actor WS as Warehouse Staff
+    actor M as Manager
+    participant UI as Count / Approval Screen
+    participant CS as CountService
+    participant CL as CountLine<br/>(Context)
+    participant ST as State object<br/>(CountingState / PendingState)
+    participant SS as StockService<br/>(Pelin)
+    participant AL as AuditLogListener<br/>(Arzu)
+
+    WS->>UI: Start count (select products or location)
+    UI->>CS: start_count(products)
+    loop For each product
+        CS->>SS: get_balance(product)
+        SS-->>CS: on-hand quantity
+        CS->>CL: create(recorded quantity, status = Counting)
+    end
+
+    WS->>UI: Enter counted quantity
+    UI->>CS: enter_count(line, counted)
+    CS->>CL: enter_count(counted)
+    CL->>ST: get_state().enter_count()
+    ST-->>CL: difference = counted − recorded
+    CS->>CL: save()
+    UI-->>WS: Difference is shown
+
+    opt Difference found, product to be recounted (FR-23)
+        WS->>UI: Request recount
+        UI->>CS: request_recount(line)
+        CS->>CL: request_recount()
+        CL->>ST: CountingState.request_recount()
+        Note over WS,UI: Product is counted again, quantity re-entered
+    end
+
+    WS->>UI: Propose adjustment (reason + explanation)
+    UI->>CS: propose_adjustment(line, reason)
+    CS->>CS: Reason selected? (FR-24)
+    CS->>CL: propose(reason, explanation)
+    CL->>ST: CountingState.propose()
+    ST->>CL: change_state(PendingState)
+    CS->>CL: save()
+
+    M->>UI: Open pending differences
+    Note over M,UI: Manager role only (role_required: Arzu)
+    alt Approve
+        M->>UI: Approve
+        UI->>CS: approve(line, user)
+        CS->>CL: approve(user, stock service)
+        CL->>ST: PendingState.approve()
+        ST->>SS: run("adjustment", difference, reason)
+        SS->>SS: transaction + version check
+        SS--)AL: StockChangedEvent
+        AL->>AL: audit log entry
+        ST->>CL: change_state(ApprovedState)
+        CS->>CL: save()
+    else Reject
+        M->>UI: Reject
+        UI->>CS: reject(line, user)
+        CS->>CL: reject(user)
+        CL->>ST: PendingState.reject()
+        ST->>CL: change_state(RejectedState)
+        CS->>CL: save()
+    end
+    UI-->>M: Result shown, added to adjustment history

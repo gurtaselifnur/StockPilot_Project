@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Stock counts – StockPilot{% endblock %}
+{% block content %}
+<h1>Stock counts</h1>
+
+<form method="post" class="card stack" novalidate>
+  {% csrf_token %}
+  <h2>Start a new count</h2>
+  {{ form.as_div }}
+  <button type="submit">Start count</button>
+</form>
+
+<h2>Count sessions</h2>
+<table>
+  <tr><th>No</th><th>Started</th><th>Started by</th><th>Products</th></tr>
+  {% for c in counts %}
+    <tr>
+      <td><a href="{% url 'counts:count_detail' c.pk %}">#{{ c.pk }}</a></td>
+      <td>{{ c.started_at|date:"d.m.Y H:i" }}</td>
+      <td>{{ c.started_by }}</td>
+      <td>{{ c.lines.count }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">No counts yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,13 +1,14 @@
 class StockError(Exception):
-    """Stok işlemlerindeki tüm hataların ana sınıfı."""
+    """Base class for all stock errors."""
     pass
 
 
 class NotEnoughStockError(StockError):
-    """Yeterli stok yoksa fırlatılır (FR-16)."""
+    """Raised when there is not enough stock (FR-16)."""
     pass
 
 
 class ConcurrencyError(StockError):
-    """Aynı anda iki işlem aynı ürünü değiştirmeye çalışırsa fırlatılır (FR-17)."""
+    """Raised when two operations try to change the same product at the same time (FR-17)."""
     pass
+

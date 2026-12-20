@@ -1,0 +1,27 @@
+---
+title: Count Line States (State Pattern)
+---
+stateDiagram-v2
+    direction LR
+    [*] --> Counting : count started<br/>(recorded quantity saved)
+
+    Counting : Counting
+    Counting : CountingState
+    Pending : Pending
+    Pending : PendingState
+    Approved : Approved
+    Approved : ApprovedState
+    Rejected : Rejected
+    Rejected : RejectedState
+
+    Counting --> Counting : quantity entered / difference calculated<br/>recount requested / counted quantity cleared
+    Counting --> Pending : adjustment proposed<br/>[difference ≠ 0 and reason selected]
+    Pending --> Approved : Manager approves<br/>/ difference applied to stock
+    Pending --> Rejected : Manager rejects<br/>/ stock unchanged
+    Approved --> [*]
+    Rejected --> [*]
+
+    note right of Approved
+        Final state: no operation is allowed.
+        An approved difference cannot be approved again.
+    end note

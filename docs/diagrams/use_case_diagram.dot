@@ -1,0 +1,83 @@
+// StockPilot – Use case diagram (whole system, 3 actors)
+// To render (Graphviz, actor.png must be in the same folder):
+//   neato -Tpng use_case_diagram.dot -o use_case_diagram.png
+graph UseCase {
+  layout=neato; splines=false; outputorder=edgesfirst; pad=0.4; dpi=150;
+  fontname="DejaVu Sans"; labelloc=t; fontsize=22; label="StockPilot – Use Case Diagram\n ";
+  node [fontname="DejaVu Sans", fontsize=13];
+  edge [color="#444444", penwidth=1.2];
+
+  system [shape=box, style=rounded, color="#333333", penwidth=1.5, label="StockPilot", labelloc=t,
+          fontsize=17, width=9.6, height=12.15, pos="6.9,6.675!"];
+
+  node [shape=none, image="actor.png", imagescale=true, fixedsize=true, width=0.75, height=1.35, label=""];
+  DP [pos="0.6,9.0!"];  YO [pos="13.0,6.1!"];  SA [pos="0.6,2.8!"];
+  node [shape=plaintext, image="", fixedsize=false, width=0, height=0];
+  DPl [label="Warehouse Staff", pos="0.6,8.1!"];
+  SAl [label="Purchasing\nOfficer", pos="0.6,1.75!"];
+  YOl [label="Manager", pos="13.0,5.2!"];
+
+  node [shape=ellipse, style=filled, fillcolor="#F3F3F3", color="#333333", fixedsize=true, width=3.0, height=0.66, labelloc=c];
+  // Warehouse Staff
+  search [label="Search products\nand locations", pos="6.16,11.8!"];
+  receipt [label="Record goods receipt", pos="5.8,11.0!"];
+  issue [label="Record stock issue", pos="5.44,10.2!"];
+  transfer [label="Transfer stock", pos="5.08,9.4!"];
+  rescreate [label="Create reservation", pos="5.08,8.6!"];
+  resclose [label="Deliver / cancel\nreservation", pos="5.44,7.8!"];
+  count [label="Count stock\n(enter counted quantity)", pos="5.8,7.0!"];
+  propose [label="Propose adjustment\n(select reason)", pos="6.16,6.2!"];
+  // Purchasing Officer
+  master [label="Define products,\nlocations, suppliers", pos="5.62,4.4!"];
+  minlvl [label="Set minimum level\nand lead time", pos="5.26,3.6!"];
+  suggest [label="Review reorder\nsuggestions", pos="4.9,2.8!"];
+  request [label="Convert to\npurchase request", pos="5.26,2.0!"];
+  reqstat [label="Update request status", pos="5.62,1.2!"];
+  // Shared
+  login [label="Log in", width=1.9, pos="3.6,5.4!"];
+  // Manager
+  approve [label="Approve / reject\ndifference", pos="9.8,7.0!"];
+  history [label="View adjustment\nhistory and reports", pos="9.8,6.1!"];
+  users [label="Manage users\nand roles", pos="9.8,5.2!"];
+  // Use cases added with «extend»
+  barcode [label="Find product\nby barcode", pos="10.1,11.8!"];
+  holding [label="Show reservations\nholding the stock", pos="10.1,10.2!"];
+
+  DP -- search:w;
+  DP -- receipt:w;
+  DP -- issue:w;
+  DP -- transfer:w;
+  DP -- rescreate:w;
+  DP -- resclose:w;
+  DP -- count:w;
+  DP -- propose:w;
+  DP -- login;
+  SA -- master:w;
+  SA -- minlvl:w;
+  SA -- suggest:w;
+  SA -- request:w;
+  SA -- reqstat:w;
+  SA -- login;
+  YO -- approve:e;
+  YO -- history:e;
+  YO -- users:e;
+
+  edge [style=dashed, color="#666666", dir=forward, arrowhead=vee, fontname="DejaVu Sans", fontsize=11];
+  barcode -- search;
+  holding -- issue;
+  node [shape=plaintext, style="", fixedsize=false, width=0, height=0, fontsize=11, fontcolor="#444444"];
+  ext1 [label="«extend»", pos="8.13,12.0!"];
+  ext2 [label="«extend»\n(if stock is insufficient)", pos="7.77,10.5!"];
+
+  // Actor generalization: the Manager can also perform all use cases of the other two actors.
+  node [shape=point, width=0.01, style=invis, label=""];
+  edge [style=solid, color="#222222", dir=none, label=""];
+  g0 [pos="14.2,6.1!"];
+  g1 [pos="14.2,13.2!"]; g2 [pos="-0.6,13.2!"]; g6 [pos="-0.6,9.0!"];
+  g3 [pos="14.2,0.2!"];  g4 [pos="-0.6,0.2!"];  g5 [pos="-0.6,2.8!"];
+  YO -- g0; g0 -- g1; g1 -- g2; g2 -- g6; g6 -- DP [dir=forward, arrowhead=empty, arrowsize=1.8];
+  g0 -- g3; g3 -- g4; g4 -- g5; g5 -- SA [dir=forward, arrowhead=empty, arrowsize=1.8];
+
+  note [shape=note, style=filled, fillcolor="#FFFBE6", color="#999999", fontsize=11, width=2.4, height=0.9, fixedsize=true,
+        label="The Manager can also\nperform all use cases of\nthe other two actors\n(actor generalization, FR-02).", pos="12.95,9.6!"];
+}

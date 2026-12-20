@@ -1,0 +1,130 @@
+---
+title: Buse – Reservation and Stock Count Modules (Class Diagram)
+---
+classDiagram
+    direction LR
+
+    %% ---------- Classes used from other modules ----------
+    class Product {
+        <<catalog - Sevde>>
+        +stock_code
+        +model_name
+        +min_stock_level
+    }
+    class StockServicePort {
+        <<interface>>
+        +get_balance(product)*
+        +change_reserved(product, amount, user)*
+        +run(movement_type, data)*
+    }
+    class StockService {
+        <<inventory - Pelin>>
+        +get_balance(product)
+        +change_reserved(product, amount, user)
+        +run(movement_type, data)
+    }
+    class FakeStockService {
+        <<test double>>
+        +set_stock(product, on_hand)
+    }
+
+    %% ---------- Reservations ----------
+    class Reservation {
+        +customer_name
+        +quantity
+        +delivery_date
+        +deposit_received
+        +status
+        +is_active() bool
+        +mark_delivered()
+        +mark_cancelled()
+        +check_active()
+    }
+    class ReservationService {
+        -stock : StockServicePort
+        +create(customer, product, qty, date) Reservation
+        +deliver(reservation, user)
+        +cancel(reservation, user)
+        +holding_reservations(product)
+    }
+    class ReservationError
+
+    %% ---------- Stock count and State pattern ----------
+    class StockCount {
+        +started_by
+        +started_at
+    }
+    class CountLine {
+        <<Context>>
+        +recorded_quantity
+        +counted_quantity
+        +difference
+        +reason
+        +explanation
+        +status
+        +get_state() CountLineState
+        +change_state(new_state)
+        +enter_count(counted)
+        +request_recount()
+        +propose(reason, user)
+        +approve(user, stock)
+        +reject(user)
+    }
+    class CountLineState {
+        <<State>>
+        +status
+        +name
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose(line, reason, user)
+        +approve(line, user, stock)
+        +reject(line, user)
+    }
+    class CountingState {
+        <<ConcreteState>>
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose(line, reason, user)
+    }
+    class PendingState {
+        <<ConcreteState>>
+        +approve(line, user, stock)
+        +reject(line, user)
+    }
+    class ApprovedState {
+        <<ConcreteState>>
+    }
+    class RejectedState {
+        <<ConcreteState>>
+    }
+    class CountService {
+        -stock : StockServicePort
+        +start_count(products, user) StockCount
+        +enter_count(line, counted)
+        +request_recount(line)
+        +propose_adjustment(line, reason)
+        +approve(line, user)
+        +reject(line, user)
+        +adjustment_history()
+    }
+    class CountError
+
+    %% ---------- Relationships ----------
+    Reservation "*" --> "1" Product : product
+    ReservationService --> StockServicePort : uses
+    StockServicePort <|.. StockService : implements
+    StockServicePort <|.. FakeStockService : implements
+    ReservationService ..> Reservation : creates
+    ReservationService ..> ReservationError : raises
+
+    StockCount "1" *-- "1..*" CountLine : lines
+    CountLine "*" --> "1" Product : product
+    CountLine --> CountLineState : current state
+    CountLineState <|-- CountingState
+    CountLineState <|-- PendingState
+    CountLineState <|-- ApprovedState
+    CountLineState <|-- RejectedState
+    PendingState ..> StockServicePort : run("adjustment")
+    CountService --> StockServicePort : uses
+    CountService ..> StockCount : creates
+    CountService ..> CountError : raises

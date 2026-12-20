@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reservations – StockPilot{% endblock %}
+{% block content %}
+<h1>Reservations</h1>
+<p><a class="btn" href="{% url 'reservations:reservation_create' %}">+ New reservation</a></p>
+
+<h2>Active</h2>
+<table>
+  <tr><th>Delivery date</th><th>Customer</th><th>Product</th><th>Quantity</th><th>Deposit</th><th>Note</th><th></th></tr>
+  {% for r in active %}
+    <tr>
+      <td>{{ r.delivery_date|date:"d.m.Y" }}</td>
+      <td>{{ r.customer_name }}</td>
+      <td><a href="{% url 'catalog:product_detail' r.product.pk %}">{{ r.product.stock_code }}</a> – {{ r.product.model_name }}</td>
+      <td>{{ r.quantity }}</td>
+      <td>{% if r.deposit_received %}Yes{% else %}No{% endif %}</td>
+      <td>{{ r.note }}</td>
+      <td>
+        <form method="post" action="{% url 'reservations:reservation_deliver' r.pk %}" style="display: inline">
+          {% csrf_token %}<button type="submit">Deliver</button>
+        </form>
+        <form method="post" action="{% url 'reservations:reservation_cancel' r.pk %}" style="display: inline">
+          {% csrf_token %}<button type="submit" class="btn-dark">Cancel</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">There are no active reservations.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Recently closed</h2>
+<table>
+  <tr><th>Customer</th><th>Product</th><th>Quantity</th><th>Status</th></tr>
+  {% for r in closed %}
+    <tr>
+      <td>{{ r.customer_name }}</td>
+      <td>{{ r.product.stock_code }}</td>
+      <td>{{ r.quantity }}</td>
+      <td>{{ r.get_status_display }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">No closed reservations yet.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

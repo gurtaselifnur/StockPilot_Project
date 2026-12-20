@@ -3,11 +3,12 @@ from django.db import transaction
 
 from catalog.models import Location, Product, Supplier
 
-COLORS = {"Altın": "ALT", "Nikel": "NKL", "Siyah-nikel": "SNK", "Antik": "ANT"}
+# The four basic plating colors from the interview, with the short code used in stock codes
+COLORS = {"Gold": "GLD", "Nickel": "NKL", "Black Nickel": "BNK", "Antique": "ANT"}
 ALL_COLORS = list(COLORS)
-THREE_COLORS = ["Altın", "Nikel", "Siyah-nikel"]
+THREE_COLORS = ["Gold", "Nickel", "Black Nickel"]
 
-# (ad, iletişim, termin süresi iş günü) - görüşme: genelde 7 iş günü
+# (name, contact, lead time in business days) - interview: usually 7 business days
 SUPPLIERS = [
     ("Akın Metal Aksesuar", "0212 000 00 01", 7),
     ("Yıldız Toka", "0212 000 00 02", 7),
@@ -19,29 +20,31 @@ SUPPLIERS = [
 SHOE = Product.Category.SHOE_ACCESSORY
 BAG = Product.Category.BAG_ACCESSORY
 PAIR = Product.Unit.PAIR
-PIECE = Product.Unit.PIECE
 
-# (kod öneki, model adı, kategori, birim, minimum seviye, tedarikçi sırası, renkler)
-# Görüşme: düşük maliyetli ürünlerde ~500, yüksek maliyetlilerde ~100 minimum
+# Stock code = <model code>-<color code>, for example SB-101-GLD
+#   SB = shoe buckle, SO = shoe ornament, SL = shoe lace tip
+#   BR = bag ring, BC = bag clip, BL = bag lock, BS = bag strap
+# (model code, model name, category, unit, minimum level, supplier index, colors)
+# Interview: about 500 pairs minimum for low-cost products, about 100 for high-cost ones
 MODELS = [
-    ("AYA-101", "Ayakkabı tokası (kare)", SHOE, PAIR, 500, 0, ALL_COLORS),
-    ("AYA-102", "Ayakkabı tokası (oval)", SHOE, PAIR, 500, 0, ALL_COLORS),
-    ("AYA-103", "Taşlı ayakkabı süsü", SHOE, PAIR, 100, 1, ALL_COLORS),
-    ("AYA-104", "Bağcık ucu", SHOE, PAIR, 500, 1, THREE_COLORS),
-    ("CNA-201", "Sap halkası (D halka)", BAG, PAIR, 500, 2, ALL_COLORS),
-    ("CNA-202", "Sap bağlantı klipsi", BAG, PAIR, 500, 2, ALL_COLORS),
-    ("CNA-203", "Çanta kilidi", BAG, PAIR, 100, 4, ALL_COLORS),
-    ("CNA-204", "Zincir askı", BAG, PAIR, 100, 3, THREE_COLORS),
+    ("SB-101", "Square Shoe Buckle", SHOE, PAIR, 500, 0, ALL_COLORS),
+    ("SB-102", "Oval Shoe Buckle", SHOE, PAIR, 500, 0, ALL_COLORS),
+    ("SO-201", "Rhinestone Shoe Ornament", SHOE, PAIR, 100, 1, ALL_COLORS),
+    ("SL-301", "Metal Lace Tip", SHOE, PAIR, 500, 1, THREE_COLORS),
+    ("BR-401", "D-Ring Handle Holder", BAG, PAIR, 500, 2, ALL_COLORS),
+    ("BC-501", "Handle Connector Clip", BAG, PAIR, 500, 2, ALL_COLORS),
+    ("BL-601", "Bag Turn Lock", BAG, PAIR, 100, 4, ALL_COLORS),
+    ("BS-701", "Chain Shoulder Strap", BAG, PAIR, 100, 3, THREE_COLORS),
 ]
 
 
 class Command(BaseCommand):
-    help = "Katalog için örnek lokasyon, tedarikçi ve ürün verisi yükler."
+    help = "Loads sample locations, suppliers and products for the catalog."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--reset", action="store_true",
-            help="Önce tüm ürünleri ve tedarikçileri siler (yalnızca geliştirme ortamında kullanın).",
+            help="Deletes all products and suppliers first (use only in development).",
         )
 
     @transaction.atomic
@@ -51,7 +54,7 @@ class Command(BaseCommand):
             Supplier.objects.all().delete()
 
         locations = [
-            Location.objects.get_or_create(cabinet=f"Dolap {c}", drawer=f"Çekmece {d}")[0]
+            Location.objects.get_or_create(cabinet=f"Cabinet {c}", drawer=f"Drawer {d}")[0]
             for c in "ABC"
             for d in range(1, 5)
         ]
@@ -81,5 +84,5 @@ class Command(BaseCommand):
                 count += 1
 
         self.stdout.write(self.style.SUCCESS(
-            f"{len(locations)} lokasyon, {len(suppliers)} tedarikçi, {count} ürün hazır."
+            f"{len(locations)} locations, {len(suppliers)} suppliers and {count} products are ready."
         ))

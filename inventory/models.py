@@ -4,62 +4,65 @@ from django.db import models
 from catalog.models import Location, Product, Supplier
 from .exceptions import StockError
 
-
 class StockBalance(models.Model):
-    """Bir ürünün şu anki stok durumu."""
+    """Current stock status of a product."""
 
     product = models.OneToOneField(Product, on_delete=models.PROTECT, related_name="balance")
-    on_hand = models.PositiveIntegerField(default=0)    # eldeki miktar
-    reserved = models.PositiveIntegerField(default=0)   # müşteri için ayrılmış miktar
-    version = models.PositiveIntegerField(default=0)    # iyimser kilit için (FR-17)
+    on_hand = models.PositiveIntegerField(default=0)    # quantity physically in stock
+    reserved = models.PositiveIntegerField(default=0)   # quantity reserved for customers
+    version = models.PositiveIntegerField(default=0)    # for optimistic locking (FR-17)
 
     def available(self):
-        """Satılabilir miktar = eldeki - ayrılmış (FR-19)."""
+        """Sellable quantity = on hand - reserved (FR-19)."""
         return self.on_hand - self.reserved
 
     def __str__(self):
-        return f"{self.product.stock_code}: {self.on_hand} adet"
+        return f"{self.product.stock_code}: {self.on_hand} {self.product.get_unit_display()}"
 
 
 class StockMovementQuerySet(models.QuerySet):
-    """Toplu silmeyi engeller: StockMovement.objects.all().delete() (NFR-05)."""
+    """Blocks bulk delete and bulk update (NFR-05)."""
 
     def delete(self):
-        raise StockError("Hareket kayıtları silinemez. Hatalı kaydı ters hareketle düzeltin.")
+        raise StockError("Stock movements cannot be deleted. Fix a wrong record with a reversal.")
+
+    def update(self, **kwargs):
+        # Block bulk update: StockMovement.objects.filter(...).update(...)
+        raise StockError("Stock movements cannot be changed. Fix a wrong record with a reversal.")
 
 
 class StockMovement(models.Model):
-    """Her stok hareketinin kaydı. Silinemez ve değiştirilemez (NFR-05)."""
+    """Record of every stock movement. Cannot be deleted or modified (NFR-05)."""
 
     TYPE_CHOICES = [
-        ("receipt", "Mal kabul"),
-        ("issue", "Çıkış"),
+        ("receipt", "Goods receipt"),
+        ("issue", "Issue"),
         ("transfer", "Transfer"),
-        ("adjustment", "Düzeltme"),
-        ("reversal", "Ters kayıt"),
+        ("adjustment", "Adjustment"),
+        ("reversal", "Reversal"),
     ]
 
     ISSUE_TYPE_CHOICES = [
-        ("wholesale", "Toptan satış"),
-        ("retail", "Perakende satış"),
-        ("sample", "Numune"),
-        ("damage", "Fire/hasar"),
-        ("return", "Üreticiye iade"),
+        ("wholesale", "Wholesale"),
+        ("retail", "Retail"),
+        ("sample", "Sample"),
+        ("damage", "Damage/loss"),
+        ("return", "Return to supplier"),
     ]
 
     movement_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="movements")
-    quantity = models.IntegerField()  # giriş artı (+), çıkış eksi (-)
+    quantity = models.IntegerField()  # incoming is positive (+), outgoing is negative (-)
 
-    # Çıkış için (FR-13)
+    # For issues (FR-13)
     issue_type = models.CharField(max_length=20, choices=ISSUE_TYPE_CHOICES, blank=True)
 
-    # Mal kabul için (FR-12)
+    # For goods receipts (FR-12)
     supplier = models.ForeignKey(Supplier, on_delete=models.PROTECT, null=True, blank=True)
     receipt_no = models.CharField(max_length=50, blank=True)
     receipt_quantity = models.PositiveIntegerField(null=True, blank=True)
 
-    # Transfer için (FR-14)
+    # For transfers (FR-14)
     from_location = models.ForeignKey(Location, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     to_location = models.ForeignKey(Location, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
 
@@ -67,20 +70,20 @@ class StockMovement(models.Model):
     note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # Toplu silmeyi engelleyen QuerySet'i kullan
+    # Use the QuerySet that blocks bulk delete and bulk update
     objects = StockMovementQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at"]
 
     def save(self, *args, **kwargs):
-        # Kayıt daha önce kaydedildiyse (id'si varsa) değiştirmeye izin verme
+        # If the record already has an id, it was saved before: do not allow changes
         if self.pk:
-            raise StockError("Hareket kaydı değiştirilemez.")
+            raise StockError("A stock movement cannot be changed.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        # Tek kaydı silmeyi engelle
-        raise StockError("Hareket kaydı silinemez. Hatalı kaydı ters hareketle düzeltin.")
+        # Block deleting a single record
+        raise StockError("A stock movement cannot be deleted. Fix a wrong record with a reversal.")
 
     
