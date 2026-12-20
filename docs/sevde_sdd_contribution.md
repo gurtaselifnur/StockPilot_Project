@@ -180,7 +180,7 @@ def clean_stock_code(self):
 
 ## 8. Security Design
 
-- **Authorization:** every catalog screen uses Arzu's `role_required` check (FR-03). Warehouse Staff can search products and manage locations; only the Purchasing Officer can add or edit products and suppliers; the Manager can do everything. A user without the role gets a 403 error (TC-SEV-07, TC-SEV-08).
+- **Authorization:** every catalog screen uses Arzu's `role_required` check (FR-03). Warehouse Staff can search products and manage locations; only the Purchasing Officer can add or edit products and suppliers; the Manager can do everything. Users who are not logged in are sent to the login page (TC-SEV-07); a logged-in user without the role gets a 403 error (TC-SEV-08).
 - **Server-side validation:** all input is validated on the server by the forms and again by `full_clean()` in the repositories (NFR-03).
 - **Queries:** the repositories build queries through the Django ORM, which passes user input as parameters, so search text cannot change the query (SQL injection).
 
