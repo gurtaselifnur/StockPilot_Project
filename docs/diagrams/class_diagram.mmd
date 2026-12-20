@@ -219,7 +219,7 @@ classDiagram
     AuditLog "*" --> "1" Product
 
     %% reservations and counts
-    StockServicePort <|.. StockService : implements
+    StockServicePort <|.. StockService : implements (duck typing)
     ReservationService --> StockServicePort : uses
     CountService --> StockServicePort : uses
     Reservation "*" --> "1" Product
