@@ -2,7 +2,7 @@
 
 Shows which tests verify each requirement. This section belongs to the Requirements Document.
 
-**Status:** compiled from the `develop` branch on 20 December 2026 and updated for `feature/reservations-fr21` (86 tests, all passing). Every test ID below is written in the test's description in the code.
+**Status:** compiled from the `develop` branch on 20 December 2026 (87 tests, all passing). Every test ID below is written in the test's description in the code.
 
 **Test ID prefixes:** TC-ARZ (Arzu), TC-SEV (Sevde), TC-PEL (Pelin), TC-BUS (Buse), TC-ELF (Elif)
 
@@ -25,7 +25,7 @@ Shows which tests verify each requirement. This section belongs to the Requireme
 | FR-11 | Minimum stock level | TC-SEV-02 (U) | ✅ |
 | FR-12 | Goods receipt | TC-PEL-01, 02 (U), TC-PEL-06 (I) | ✅ |
 | FR-13 | Stock issue and issue types | TC-PEL-03 (U), TC-PEL-07 (I), TC-BUS-15 (I, wholesale issue) | ✅ |
-| FR-14 | Transfer | – | ⚠️ No automated test yet (Pelin); M (demo) |
+| FR-14 | Transfer | TC-PEL-08 (U) | ✅ |
 | FR-15 | Stock changes only through movements | TC-PEL-06 (I) | ✅ |
 | FR-16 | No issue above the available quantity | TC-PEL-03, TC-BUS-02 (U), TC-PEL-07, TC-BUS-12 (I) | ✅ |
 | FR-17 | Consistency under concurrent operations | TC-PEL-04 (U) | ✅ |
@@ -58,8 +58,7 @@ Shows which tests verify each requirement. This section belongs to the Requireme
 
 ## Summary
 
-- 30 of 32 functional requirements have at least one automated test. FR-05 is optional and is shown in the demo through the Django admin page.
-- FR-14 (transfer) is the only required function without an automated test.
+- 31 of 32 functional requirements have at least one automated test. FR-05 is optional and is shown in the demo through the Django admin page.
 - 4 of 6 non-functional requirements have automated tests; NFR-04 and NFR-06 are checked by hand in the demo.
 
 ## Notes
