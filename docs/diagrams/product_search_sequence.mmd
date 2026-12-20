@@ -1,0 +1,43 @@
+---
+title: Product Search and Barcode / Stock Code Lookup
+---
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as Product List Screen
+    participant D as role_required<br/>(Arzu)
+    participant V as catalog views
+    participant R as ProductRepository<br/>(Repository)
+    participant DB as Database
+
+    Note over U,DB: User = Warehouse Staff or Purchasing Officer. Search by stock code, model name, color and category (FR-07, NFR-01)
+    U->>UI: Type "ring", choose category / color
+    UI->>D: GET /products/?q=ring&category=...
+    D->>D: has_role(user, WAREHOUSE, PURCHASING)
+    alt Not logged in or no allowed role
+        D-->>U: Redirect to login / 403 (FR-03)
+    else Allowed
+        D->>V: product_list(request)
+        V->>R: search(query, category, color, page)
+        R->>DB: SELECT products JOIN location, supplier<br/>WHERE stock_code / model_name / color ICONTAINS query
+        DB-->>R: matching rows (indexed fields)
+        R-->>V: Page of products (25 per page)
+        V-->>UI: Render list with location column
+        UI-->>U: Results, filters and paging
+    end
+
+    Note over U,DB: Lookup by scanned barcode or typed stock code (FR-08)
+    U->>UI: Scan barcode or type stock code
+    UI->>D: GET /products/lookup/?code=CNA-201-NKL
+    D->>V: product_lookup(request)
+    V->>R: get_by_stock_code(code)
+    R->>DB: SELECT product WHERE stock_code ILIKE code (trimmed)
+    DB-->>R: product or none
+    R-->>V: Product / None
+    alt Product found
+        V-->>UI: Redirect to product detail
+        UI-->>U: Product detail (location, stock, reservations)
+    else Not found
+        V-->>UI: Error message + redirect to product list
+        UI-->>U: "No product found with stock code ..."
+    end

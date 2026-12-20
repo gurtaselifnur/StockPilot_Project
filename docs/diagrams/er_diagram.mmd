@@ -1,0 +1,155 @@
+---
+title: StockPilot – Database Schema (ER Diagram)
+---
+erDiagram
+    auth_user ||--o{ auth_user_groups : "has"
+    auth_group ||--o{ auth_user_groups : "assigned in"
+
+    catalog_location ||--o{ catalog_product : "stores"
+    catalog_supplier ||--o{ catalog_product : "default supplier of"
+
+    catalog_product ||--o| inventory_stockbalance : "has balance"
+    catalog_product ||--o{ inventory_stockmovement : "moved by"
+    catalog_supplier |o--o{ inventory_stockmovement : "delivers (receipt)"
+    catalog_location |o--o{ inventory_stockmovement : "from / to (transfer)"
+    auth_user |o--o{ inventory_stockmovement : "records"
+
+    catalog_product ||--o{ reservations_reservation : "reserved in"
+    auth_user |o--o{ reservations_reservation : "creates"
+
+    counts_stockcount ||--|{ counts_countline : "contains"
+    catalog_product ||--o{ counts_countline : "counted in"
+    auth_user |o--o{ counts_stockcount : "starts"
+    auth_user |o--o{ counts_countline : "proposes / decides"
+
+    catalog_product ||--o{ replenishment_replenishmentsuggestion : "suggested in"
+    catalog_supplier ||--o{ replenishment_replenishmentsuggestion : "grouped by"
+    catalog_supplier ||--o{ replenishment_purchaserequest : "ordered from"
+    replenishment_purchaserequest ||--|{ replenishment_purchaserequestline : "contains"
+    catalog_product ||--o{ replenishment_purchaserequestline : "ordered in"
+    auth_user ||--o{ replenishment_purchaserequest : "creates"
+
+    catalog_product ||--o{ audit_logs : "logged for"
+    auth_user |o--o{ audit_logs : "performed by"
+
+    auth_user {
+        int id PK
+        string username UK
+        string password "hashed"
+        bool is_active
+    }
+    auth_group {
+        int id PK
+        string name UK "Warehouse Staff / Purchasing Officer / Manager"
+    }
+    auth_user_groups {
+        int id PK
+        int user_id FK
+        int group_id FK
+    }
+    catalog_location {
+        int id PK
+        string cabinet "UK with drawer"
+        string drawer "UK with cabinet"
+    }
+    catalog_supplier {
+        int id PK
+        string name UK
+        string contact_info
+        int lead_time_days "business days, >= 1"
+    }
+    catalog_product {
+        int id PK
+        string stock_code UK "indexed (NFR-01)"
+        string model_name "indexed (NFR-01)"
+        string color
+        string category "shoe_accessory / bag_accessory"
+        string unit "pair / piece"
+        int min_stock_level ">= 0"
+        int default_supplier_id FK
+        int location_id FK
+        datetime created_at
+        datetime updated_at
+    }
+    inventory_stockbalance {
+        int id PK
+        int product_id FK,UK
+        int on_hand
+        int reserved
+        int version "optimistic locking"
+    }
+    inventory_stockmovement {
+        int id PK
+        string movement_type
+        int product_id FK
+        int quantity "+ in / - out"
+        string issue_type
+        int supplier_id FK
+        string receipt_no
+        int receipt_quantity
+        int from_location_id FK
+        int to_location_id FK
+        int user_id FK
+        string note
+        datetime created_at
+    }
+    reservations_reservation {
+        int id PK
+        string customer_name
+        int product_id FK
+        int quantity
+        date delivery_date
+        bool deposit_received
+        string note
+        string status "active / delivered / cancelled"
+        int created_by_id FK
+        datetime created_at
+    }
+    counts_stockcount {
+        int id PK
+        int started_by_id FK
+        datetime started_at
+    }
+    counts_countline {
+        int id PK
+        int stock_count_id FK
+        int product_id FK
+        int recorded_quantity
+        int counted_quantity
+        int difference
+        string reason
+        string explanation
+        string status "counting / pending / approved / rejected"
+        int proposed_by_id FK
+        int decided_by_id FK
+        datetime decided_at
+    }
+    replenishment_replenishmentsuggestion {
+        int id PK
+        int product_id FK
+        int supplier_id FK
+        int suggested_quantity
+        string status "open / converted"
+        datetime created_at
+    }
+    replenishment_purchaserequest {
+        int id PK
+        int supplier_id FK
+        string status "draft / sent / received / cancelled"
+        int created_by_id FK
+        datetime created_at
+    }
+    replenishment_purchaserequestline {
+        int id PK
+        int request_id FK
+        int product_id FK
+        int quantity ">= 1"
+    }
+    audit_logs {
+        int id PK
+        int user_id FK
+        string action_type
+        int product_id FK
+        string description
+        datetime created_at
+    }

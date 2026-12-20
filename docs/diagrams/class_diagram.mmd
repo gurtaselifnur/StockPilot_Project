@@ -1,0 +1,245 @@
+---
+title: StockPilot – General Class Diagram
+---
+classDiagram
+    direction TB
+
+    namespace accounts_Arzu {
+        class AuditLog {
+            +user
+            +action_type
+            +product
+            +description
+            +created_at
+        }
+        class AuditLogListener {
+            <<Observer>>
+            +on_stock_changed(event)
+        }
+        class role_required {
+            <<decorator>>
+            +has_role(user, roles) bool
+        }
+    }
+
+    namespace catalog_Sevde {
+        class Product {
+            +stock_code
+            +model_name
+            +color
+            +category
+            +unit
+            +min_stock_level
+        }
+        class Location {
+            +cabinet
+            +drawer
+        }
+        class Supplier {
+            +name
+            +contact_info
+            +lead_time_days
+        }
+        class ProductRepository {
+            <<Repository>>
+            +get_by_id(id)
+            +get_by_stock_code(code)
+            +search(query, category, color, page)
+            +stock_code_exists(code, exclude_id) bool
+            +save(product)
+        }
+        class LocationRepository {
+            <<Repository>>
+            +list_with_product_counts()
+            +save(location)
+        }
+        class SupplierRepository {
+            <<Repository>>
+            +list_with_product_counts()
+            +save(supplier)
+        }
+    }
+
+    namespace inventory_Pelin {
+        class StockBalance {
+            +on_hand
+            +reserved
+            +version
+        }
+        class StockMovement {
+            +movement_type
+            +quantity
+            +issue_type
+            +receipt_no
+            +from_location
+            +to_location
+        }
+        class StockService {
+            +get_balance(product)
+            +get_history(product)
+            +run(movement_type, data)
+            +change_reserved(product, amount, user)
+        }
+        class MovementFactory {
+            <<Factory>>
+            +create(movement_type, data)$ Movement
+        }
+        class Movement {
+            <<abstract>>
+            +validate(balance)
+            +change() int
+            +create_record() StockMovement
+        }
+        class ReceiptMovement
+        class IssueMovement
+        class TransferMovement
+        class AdjustmentMovement
+        class ReversalMovement
+        class StockEventPublisher {
+            <<Subject>>
+            -listeners
+            +subscribe(listener)
+            +publish(event)
+        }
+        class StockChangedEvent {
+            +product
+            +change_type
+            +on_hand
+            +reserved
+            +available
+        }
+    }
+
+    namespace reservations_counts_Buse {
+        class StockServicePort {
+            <<interface>>
+            +get_balance(product)*
+            +change_reserved(product, amount, user)*
+            +run(movement_type, data)*
+        }
+        class Reservation {
+            +customer_name
+            +quantity
+            +delivery_date
+            +status
+            +mark_delivered()
+            +mark_cancelled()
+        }
+        class ReservationService {
+            +create(...)
+            +deliver(reservation, user)
+            +cancel(reservation, user)
+        }
+        class StockCount
+        class CountLine {
+            <<Context>>
+            +recorded_quantity
+            +counted_quantity
+            +difference
+            +status
+            +get_state() CountLineState
+        }
+        class CountLineState {
+            <<State>>
+            +enter_count()
+            +propose()
+            +approve()
+            +reject()
+        }
+        class CountingState
+        class PendingState
+        class ApprovedState
+        class RejectedState
+        class CountService {
+            +start_count(products, user)
+            +approve(line, user)
+            +reject(line, user)
+        }
+    }
+
+    namespace replenishment_Elif {
+        class ReplenishmentListener {
+            <<Observer>>
+            +on_stock_changed(event)
+        }
+        class ReplenishmentService {
+            -strategy
+            +create_suggestion(product, available, avg)
+            +convert_to_request(quantities, user)
+            +change_status(request, status)
+        }
+        class ReplenishmentStrategy {
+            <<Strategy>>
+            +calculate(min, available, avg, lead_time)*
+        }
+        class LeadTimeStrategy
+        class FixedQuantityStrategy
+        class ReplenishmentSuggestion {
+            +suggested_quantity
+            +status
+        }
+        class PurchaseRequest {
+            +status
+        }
+        class PurchaseRequestLine {
+            +quantity
+        }
+        class DashboardService {
+            +critical_stocks()
+            +pending_adjustments()
+        }
+    }
+
+    %% catalog
+    Product "*" --> "1" Location : location
+    Product "*" --> "1" Supplier : default_supplier
+    ProductRepository ..> Product : queries
+    LocationRepository ..> Location : queries
+    SupplierRepository ..> Supplier : queries
+
+    %% inventory
+    StockBalance "1" --> "1" Product
+    StockMovement "*" --> "1" Product
+    StockService ..> MovementFactory : uses
+    MovementFactory ..> Movement : creates
+    Movement <|-- ReceiptMovement
+    Movement <|-- IssueMovement
+    Movement <|-- TransferMovement
+    Movement <|-- AdjustmentMovement
+    Movement <|-- ReversalMovement
+    Movement ..> StockMovement : creates record
+    StockService --> StockBalance : updates
+    StockService --> StockEventPublisher : publish
+    StockEventPublisher ..> StockChangedEvent : sends
+
+    %% observers
+    StockEventPublisher o-- AuditLogListener : subscribers
+    StockEventPublisher o-- ReplenishmentListener : subscribers
+    AuditLogListener ..> AuditLog : creates
+    AuditLog "*" --> "1" Product
+
+    %% reservations and counts
+    StockServicePort <|.. StockService : implements (duck typing)
+    ReservationService --> StockServicePort : uses
+    CountService --> StockServicePort : uses
+    Reservation "*" --> "1" Product
+    StockCount "1" *-- "1..*" CountLine
+    CountLine "*" --> "1" Product
+    CountLine --> CountLineState : current state
+    CountLineState <|-- CountingState
+    CountLineState <|-- PendingState
+    CountLineState <|-- ApprovedState
+    CountLineState <|-- RejectedState
+
+    %% replenishment
+    ReplenishmentListener --> ReplenishmentService : uses
+    ReplenishmentService --> ReplenishmentStrategy : strategy
+    ReplenishmentStrategy <|-- LeadTimeStrategy
+    ReplenishmentStrategy <|-- FixedQuantityStrategy
+    ReplenishmentService ..> ReplenishmentSuggestion : creates
+    ReplenishmentService ..> PurchaseRequest : creates
+    PurchaseRequest "1" *-- "1..*" PurchaseRequestLine
+    ReplenishmentSuggestion "*" --> "1" Product
+    ReplenishmentSuggestion "*" --> "1" Supplier
+    PurchaseRequest "*" --> "1" Supplier
+    PurchaseRequestLine "*" --> "1" Product
