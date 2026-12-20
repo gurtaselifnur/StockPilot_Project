@@ -1,0 +1,56 @@
+---
+title: Inventory Module – Class Diagram (Factory pattern)
+---
+classDiagram
+    direction LR
+
+    class StockService {
+        +run(movement_type, data)
+        +get_balance(product)
+        +change_reserved(product, amount)
+        +save_balance(balance, on_hand, reserved)
+    }
+    class MovementFactory {
+        <<factory>>
+        +create(movement_type, data)$ Movement
+    }
+    class Movement {
+        <<base class>>
+        +validate(balance)
+        +change() int
+        +create_record()
+        +after_save()
+    }
+    class ReceiptMovement
+    class IssueMovement
+    class TransferMovement
+    class AdjustmentMovement
+    class ReversalMovement
+
+    class StockBalance {
+        +on_hand
+        +reserved
+        +version
+        +available() int
+    }
+    class StockMovement {
+        +movement_type
+        +quantity
+        +user
+        +created_at
+    }
+    class StockEventPublisher {
+        +subscribe(listener)
+        +publish(event)
+    }
+
+    StockService ..> MovementFactory : asks for a movement
+    MovementFactory ..> Movement : creates
+    Movement <|-- ReceiptMovement
+    Movement <|-- IssueMovement
+    Movement <|-- TransferMovement
+    Movement <|-- AdjustmentMovement
+    Movement <|-- ReversalMovement
+    StockService --> StockBalance : updates
+    Movement ..> StockMovement : creates record
+    StockService --> StockEventPublisher : publishes event
