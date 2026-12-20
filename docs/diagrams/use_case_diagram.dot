@@ -52,6 +52,7 @@ graph UseCase {
   DP -- count:w;
   DP -- propose:w;
   DP -- login;
+  DP -- master:n;   // Warehouse Staff defines locations (UC-13, decision 2 in use_case_descriptions.md)
   SA -- master:w;
   SA -- minlvl:w;
   SA -- suggest:w;
