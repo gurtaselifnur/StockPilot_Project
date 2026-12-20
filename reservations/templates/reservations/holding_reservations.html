@@ -1,0 +1,19 @@
+{# Reservations holding the product's stock (FR-21). Rendered by {% holding_reservations product %} #}
+{% if reservations %}
+<div class="card">
+  <h2>Reservations holding this stock</h2>
+  <p>{{ total_reserved }} unit{{ total_reserved|pluralize }} reserved. Reserved stock cannot be issued.</p>
+  <table>
+    <tr><th>Delivery date</th><th>Customer</th><th>Quantity</th><th>Deposit</th><th>Note</th></tr>
+    {% for r in reservations %}
+      <tr>
+        <td>{{ r.delivery_date|date:"d.m.Y" }}</td>
+        <td>{{ r.customer_name }}</td>
+        <td>{{ r.quantity }}</td>
+        <td>{% if r.deposit_received %}Yes{% else %}No{% endif %}</td>
+        <td>{{ r.note }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
