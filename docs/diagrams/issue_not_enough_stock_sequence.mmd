@@ -1,0 +1,21 @@
+---
+title: Issue with not enough available stock (FR-16)
+---
+sequenceDiagram
+    autonumber
+    actor WS as Warehouse Staff
+    participant UI as Issue form
+    participant SS as StockService
+    participant MF as MovementFactory
+    participant IM as IssueMovement
+
+    Note over WS,IM: on hand 10, reserved 8 → available 2
+    WS->>UI: retail issue, quantity 5
+    UI->>SS: run("issue", ...)
+    SS->>MF: create("issue")
+    MF-->>SS: IssueMovement
+    SS->>IM: validate()
+    IM-->>SS: NotEnoughStockError (5 > 2)
+    SS-->>UI: error
+    UI-->>WS: "Not enough available stock."
+    Note over WS,IM: nothing is saved, stock stays 10

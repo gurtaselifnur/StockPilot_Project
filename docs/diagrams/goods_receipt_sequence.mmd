@@ -1,0 +1,30 @@
+---
+title: Goods receipt with delivery note check (FR-12)
+---
+sequenceDiagram
+    autonumber
+    actor WS as Warehouse Staff
+    participant UI as Goods receipt form
+    participant SS as StockService
+    participant MF as MovementFactory
+    participant RM as ReceiptMovement
+    participant DB as Database
+
+    WS->>UI: delivery note: 100, counted: 95
+    UI->>SS: run("receipt", ...)
+    SS->>MF: create("receipt")
+    MF-->>SS: ReceiptMovement
+    SS->>RM: validate()
+
+    alt quantities differ and there is no note
+        RM-->>SS: error
+        SS-->>UI: error
+        UI-->>WS: "Please add a note"
+    else note is written
+        Note over SS,DB: one transaction: all saved or nothing saved
+        SS->>DB: on hand +95 (version check)
+        SS->>DB: save movement record
+        SS->>SS: publish StockChangedEvent
+        SS-->>UI: OK
+        UI-->>WS: "Goods receipt saved"
+    end

@@ -1,0 +1,38 @@
+---
+title: StockPilot – Layered Architecture and Module Dependencies
+---
+flowchart TB
+    subgraph P["Presentation layer (views + templates)"]
+        AV["accounts<br/>login, menu, audit log"]
+        CV["catalog<br/>products, locations, suppliers"]
+        IV["inventory<br/>receipt, issue, transfer"]
+        RV["reservations, counts<br/>reservations, counts, approval"]
+        PV["replenishment<br/>suggestions, purchase requests"]
+    end
+
+    subgraph B["Business layer (services)"]
+        AL["AuditLogListener"]
+        CR["ProductRepository<br/>LocationRepository<br/>SupplierRepository"]
+        SS["StockService<br/>+ MovementFactory"]
+        RS["ReservationService<br/>CountService"]
+        RPS["ReplenishmentService<br/>+ ReplenishmentListener"]
+    end
+
+    subgraph D["Data layer (Django models, SQLite)"]
+        AM[("AuditLog")]
+        CM[("Product, Location,<br/>Supplier")]
+        IM[("StockBalance,<br/>StockMovement")]
+        RM[("Reservation,<br/>StockCount, CountLine")]
+        PM[("ReplenishmentSuggestion,<br/>PurchaseRequest")]
+    end
+
+    AV --> AM
+    CV --> CR --> CM
+    IV --> SS --> IM
+    RV --> RS --> RM
+    PV --> RPS --> PM
+
+    RS -- "StockServicePort" --> SS
+    SS -. "StockChangedEvent<br/>(Observer)" .-> AL
+    SS -. "StockChangedEvent<br/>(Observer)" .-> RPS
+    AL --> AM
