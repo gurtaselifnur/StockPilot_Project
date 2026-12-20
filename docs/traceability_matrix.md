@@ -2,7 +2,7 @@
 
 Shows which tests verify each requirement. This section belongs to the Requirements Document.
 
-**Status:** compiled from the `develop` branch on 20 December 2026 (83 tests, all passing). Every test ID below is written in the test's description in the code.
+**Status:** compiled from the `develop` branch on 20 December 2026 and updated for `feature/reservations-fr21` (86 tests, all passing). Every test ID below is written in the test's description in the code.
 
 **Test ID prefixes:** TC-ARZ (Arzu), TC-SEV (Sevde), TC-PEL (Pelin), TC-BUS (Buse), TC-ELF (Elif)
 
@@ -30,9 +30,9 @@ Shows which tests verify each requirement. This section belongs to the Requireme
 | FR-16 | No issue above the available quantity | TC-PEL-03, TC-BUS-02 (U), TC-PEL-07, TC-BUS-12 (I) | ✅ |
 | FR-17 | Consistency under concurrent operations | TC-PEL-04 (U) | ✅ |
 | FR-18 | Create reservation | TC-BUS-01, 05 (U), TC-BUS-12 (I) | ✅ |
-| FR-19 | On hand / reserved / available | TC-BUS-01 (U) | ✅ |
+| FR-19 | On hand / reserved / available | TC-BUS-01 (U), TC-BUS-16, 18 (I) | ✅ |
 | FR-20 | Delivery becomes a sale; cancellation releases stock | TC-BUS-03, 04 (U), TC-BUS-15 (I) | ✅ |
-| FR-21 | Reserved stock cannot be sold; holding reservations are shown | TC-BUS-02 (U), TC-BUS-12 (I) | ✅ |
+| FR-21 | Reserved stock cannot be sold; holding reservations are shown | TC-BUS-02 (U), TC-BUS-12, 16, 17 (I) | ✅ |
 | FR-22 | Stock count, difference calculated automatically | TC-BUS-06 (U), TC-BUS-13 (I) | ✅ |
 | FR-23 | Recount | TC-BUS-10 (U) | ✅ |
 | FR-24 | No adjustment without a reason | TC-BUS-07 (U), TC-BUS-13 (I) | ✅ |

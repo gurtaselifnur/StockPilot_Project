@@ -42,13 +42,16 @@ Design decisions:
 ### Interfaces and dependencies
 
 ```
-reservations ──uses──> StockServicePort <──implements── inventory.StockService (Pelin)
-counts       ──uses──> StockServicePort <──implements── FakeStockService (tests)
+reservations, counts ──uses──> StockServicePort
+    inventory.StockService (Pelin, application) ──provides the same methods (duck typing)──> StockServicePort
+    FakeStockService (tests) ──implements (inherits)──> StockServicePort
+reservations ──template tag──> catalog product page, inventory issue form (holding reservations, FR-21)
 reservations, counts ──reference──> catalog.Product (Sevde)
 screens (views) ──protected by──> accounts.role_required (Arzu)
 ```
 
-- `ReservationService` and `CountService` depend on the **`StockServicePort` interface**, not on a concrete class. The stock service is **passed into their constructor** (dependency injection): the application passes Pelin's `StockService`, the unit tests pass `FakeStockService`. Both implement the same interface. This keeps coupling low: the modules know only three methods, not how stock is stored.
+- `ReservationService` and `CountService` depend on the **`StockServicePort` interface**, not on a concrete class. The stock service is **passed into their constructor** (dependency injection): the application passes Pelin's `StockService`, the unit tests pass `FakeStockService`. `FakeStockService` inherits from `StockServicePort`; Pelin's `StockService` does not inherit from it but provides the same three methods (duck typing), so both can be passed in. This keeps coupling low: the modules know only three methods, not how stock is stored.
+- **Showing holding reservations (FR-21):** the `{% holding_reservations product %}` template tag (`reservations/templatetags/reservation_tags.py`) calls `ReservationService.holding_reservations()` and renders the list. Sevde's product page and Pelin's issue form only load the tag, so they do not need to know how reservations are stored.
 - **Delivering a reservation** uses two `StockService` calls inside one transaction: first the reserved quantity is released (`change_reserved(-quantity)`), then a wholesale issue is recorded (`run("issue")`). If either fails, both are rolled back.
 - **Approving a difference** calls `run("adjustment", difference=...)`. The difference (+ or −) is applied instead of overwriting the balance, so sales made between the count and the approval are not lost.
 - Every change made through `StockService` publishes a `StockChangedEvent`. Arzu's audit log and Elif's reorder suggestions observe this event (Observer pattern), so the reservations and counts modules do not need to know about them.
@@ -68,8 +71,9 @@ screens (views) ──protected by──> accounts.role_required (Arzu)
 | Screen | Actor | Main interaction |
 |---|---|---|
 | Reservation list | Warehouse Staff | Lists active reservations by delivery date; buttons to deliver or cancel. |
-| New reservation form | Warehouse Staff | Customer, product, quantity, delivery date, deposit, note. Shows the available quantity of the selected product. |
-| Product detail (Sevde's page) | All | Three boxes: on hand, reserved, available (FR-19). |
+| New reservation form | Warehouse Staff | Customer, product, quantity, delivery date, deposit, note. The product list shows each product's available quantity. |
+| Product detail (Sevde's page) | Warehouse Staff, Purchasing Officer | On hand, reserved and available quantities (in Pelin's stock panel, FR-19) and the active reservations holding the stock (FR-21). |
+| Issue form (Pelin's page) | Warehouse Staff | Below the form, the active reservations holding the stock; when an issue is rejected for not enough available stock, the user sees which reservations hold it (FR-21, B-10). |
 | Stock count | Warehouse Staff | Start a count, enter counted quantities, see differences, request a recount, propose an adjustment with a reason. |
 | Pending differences | Manager only | Approve or reject each proposed adjustment. |
 | Adjustment history | Manager | Date, product, recorded and counted quantity, difference, reason, proposer, approver (FR-26). |
@@ -127,7 +131,7 @@ def approve(self, user, stock_service):
 
 - **No conditional chains.** "An approved difference cannot be approved again" and "a rejected difference does not change stock" needed no `if` anywhere. `ApprovedState` and `RejectedState` do not override `approve`, so the operation is refused automatically.
 - **Easy to extend.** A new state needs a new class and one line in the `STATES` dictionary; `CountLine` and `CountService` do not change.
-- **Testable.** Each state's behaviour is tested separately (TC-BUS-07 – TC-BUS-11).
+- **Testable.** The state rules are tested through `CountService` (TC-BUS-06, TC-BUS-08 – TC-BUS-10).
 - **Code and diagram match.** Each box in the state diagram is a class and each arrow is a method.
 
 ---
@@ -205,6 +209,6 @@ is written and one line is added to `STATES`. `CountLine`, `CountService` and th
 
 ## 10. Quality Attributes
 
-- **Testability:** the services receive the stock service through the `StockServicePort` interface, so the unit tests use `FakeStockService` instead of the real one. 11 unit tests (TC-BUS-01 – TC-BUS-11) cover normal and error scenarios.
+- **Testability:** the services receive the stock service through the `StockServicePort` interface, so the unit tests use `FakeStockService` instead of the real one. 11 unit tests (TC-BUS-01 – TC-BUS-11) and 7 integration tests with the real `StockService` (TC-BUS-12 – TC-BUS-18) cover normal and error scenarios.
 - **Maintainability:** new states can be added without changing existing code (Open/Closed); each class has a single responsibility.
-- **Reliability:** transactions keep stock and reservation/count records consistent; an approved difference cannot be applied twice.
+- **Reliability:** transactions keep stock and reservation/count records consistent; a line in the Approved state cannot be approved again, so an approved difference is not applied twice.

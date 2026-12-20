@@ -15,5 +15,6 @@
 </div>
 
 {% include "inventory/stock_panel.html" %}
-{# Buse: on hand / reserved / available and reservations go here #}
+{% load reservation_tags %}
+{% holding_reservations product %}
 {% endblock %}
