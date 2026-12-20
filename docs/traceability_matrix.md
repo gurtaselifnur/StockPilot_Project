@@ -20,8 +20,8 @@ Shows which tests verify each requirement. This section belongs to the Requireme
 | FR-06 | Product record, unique stock code | TC-SEV-01 (U), TC-SEV-03 (U), TC-SEV-04 (I) | ✅ |
 | FR-07 | Product search | TC-SEV-04 (I) | ✅ |
 | FR-08 | Find by barcode / stock code | TC-SEV-04 (I), TC-SEV-05 (I) | ✅ |
-| FR-09 | Locations (cabinet / drawer) | – | ⏳ Sevde |
-| FR-10 | Supplier record and lead time | – | ⏳ Sevde |
+| FR-09 | Locations (cabinet / drawer) | TC-SEV-09 (I), TC-SEV-10 (U), TC-SEV-11 (I) | ✅ |
+| FR-10 | Supplier record and lead time | TC-SEV-12 (U), TC-SEV-13 (I) | ✅ |
 | FR-11 | Minimum stock level | TC-SEV-02 (U) | ✅ |
 | FR-12 | Goods receipt | – | ⏳ Pelin |
 | FR-13 | Stock issue and issue types | – | ⏳ Pelin |

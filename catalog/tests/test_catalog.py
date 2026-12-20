@@ -9,7 +9,7 @@ from django.urls import reverse
 from accounts.roles import PURCHASING, WAREHOUSE
 from catalog.forms import ProductForm
 from catalog.models import Location, Product, Supplier
-from catalog.repositories import ProductRepository
+from catalog.repositories import LocationRepository, ProductRepository, SupplierRepository
 
 
 class CatalogTestBase(TestCase):
@@ -183,3 +183,59 @@ class AuthorizationTests(CatalogTestBase):
         self.login_as(WAREHOUSE, "depo")
         self.assertEqual(self.client.get(reverse("catalog:product_list")).status_code, 200)
         self.assertEqual(self.client.get(reverse("catalog:location_list")).status_code, 200)
+
+class LocationTests(CatalogTestBase):
+    """FR-09: Dolap / çekmece lokasyonları"""
+
+    def test_tc_sev_10_duplicate_cabinet_drawer_rejected(self):
+        """TC-SEV-10 → FR-09: Aynı dolap ve çekmece ikinci kez tanımlanamaz."""
+        repo = LocationRepository()
+        with self.assertRaises(ValidationError):
+            repo.save(Location(cabinet="Dolap A", drawer="Çekmece 1"))
+        self.assertEqual(Location.objects.count(), 1)
+
+        # Aynı dolapta farklı çekmece eklenebilir
+        repo.save(Location(cabinet="Dolap A", drawer="Çekmece 2"))
+        self.assertEqual(Location.objects.count(), 2)
+
+    def test_tc_sev_11_warehouse_adds_location_and_sees_product_count(self):
+        """TC-SEV-11 → FR-09: Depo Personeli lokasyon ekler, listede ürün sayısı görünür."""
+        self.login_as(WAREHOUSE, "depo")
+        response = self.client.post(
+            reverse("catalog:location_list"), {"cabinet": "Dolap B", "drawer": "Çekmece 3"}
+        )
+        self.assertRedirects(response, reverse("catalog:location_list"))
+        location = Location.objects.get(cabinet="Dolap B", drawer="Çekmece 3")
+
+        self.repo.save(self.make_product(location=location))
+
+        listing = self.client.get(reverse("catalog:location_list"))
+        row = next(loc for loc in listing.context["locations"] if loc.pk == location.pk)
+        self.assertEqual(row.product_count, 1)
+
+
+class SupplierTests(CatalogTestBase):
+    """FR-10: Tedarikçi kaydı ve termin süresi"""
+
+    def test_tc_sev_12_lead_time_must_be_at_least_one_day(self):
+        """TC-SEV-12 → FR-10: Termin süresi 0 gün olamaz."""
+        with self.assertRaises(ValidationError):
+            SupplierRepository().save(Supplier(name="Hatalı Tedarikçi", lead_time_days=0))
+        self.assertFalse(Supplier.objects.filter(name="Hatalı Tedarikçi").exists())
+
+    def test_tc_sev_13_purchasing_creates_supplier_and_updates_lead_time(self):
+        """TC-SEV-13 → FR-10: Satın Alma Sorumlusu tedarikçi ekler ve termin süresini günceller."""
+        self.login_as(PURCHASING, "satinalma")
+        data = {"name": "Metal Aksesuar Ltd.", "contact_info": "0212 000 00 00", "lead_time_days": 10}
+        response = self.client.post(reverse("catalog:supplier_create"), data)
+        self.assertRedirects(response, reverse("catalog:supplier_list"))
+        supplier = Supplier.objects.get(name="Metal Aksesuar Ltd.")
+        self.assertEqual(supplier.lead_time_days, 10)
+
+        data["lead_time_days"] = 14
+        response = self.client.post(reverse("catalog:supplier_update", args=[supplier.pk]), data)
+        self.assertRedirects(response, reverse("catalog:supplier_list"))
+        supplier.refresh_from_db()
+        self.assertEqual(supplier.lead_time_days, 14)
+
+        self.assertContains(self.client.get(reverse("catalog:supplier_list")), "Metal Aksesuar Ltd.")
