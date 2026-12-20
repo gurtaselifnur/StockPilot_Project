@@ -82,11 +82,17 @@ class StockTests(TestCase):
         self.assertEqual(StockMovement.objects.count(), 1)
 
     def test_pel_08_transfer_changes_location(self):
-        """TC-PEL-08 → FR-14: A transfer moves the product to the new location; the quantity does not change."""
+        """TC-PEL-08 → FR-14: A transfer moves the product to the new location and is recorded as a movement with the old and new location; the quantity does not change."""
         self.receive(10)
+        old_location = self.product.location
         new_location = Location.objects.create(cabinet="B", drawer="2")
+
         self.service.run("transfer", product=self.product, to_location=new_location, user=self.user)
+        
         self.product.refresh_from_db()
         self.assertEqual(self.product.location, new_location)
         self.assertEqual(self.on_hand(), 10)
-        
+
+        record = StockMovement.objects.get(movement_type="transfer")
+        self.assertEqual(record.from_location, old_location)
+        self.assertEqual(record.to_location, new_location)
