@@ -98,7 +98,7 @@ The interaction flows of these screens are described in the use case description
 
 ### Problem
 
-When stock falls below the minimum level, the system must suggest how many units to order (FR-28). There is more than one sensible answer. In the interview the owner said that orders are decided by intuition today; a formula based on the supplier's lead time and the recent daily sales is a reasonable default, but a small business may also prefer to order a fixed quantity, and the formula may change after the system has been used for a while.
+When stock falls below the minimum level, the system must suggest how many units to order (FR-28). There is more than one sensible answer. In the interview the owner said that she decides when and how much to order by looking at the stock level and the current demand for the product (7.1), and that the lead time is usually 7 business days (7.3). A formula based on these three values (the available quantity, the recent daily issues and the supplier's lead time) is therefore a reasonable default. A small business may also prefer to order a fixed quantity, and the formula may change after the system has been used for a while.
 
 If the formula were written inside `create_suggestion()`, every new method would mean adding an `if method == "lead_time": ... elif method == "fixed": ...` branch to the service, and the service's tests would have to change each time.
 
