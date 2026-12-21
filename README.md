@@ -131,6 +131,7 @@ replenishment/   reorder suggestions and purchase requests
 templates/       shared page layout (base.html)
 static/          CSS
 docs/            project documents (see Documents above) and diagrams
+```
 
 Each module follows the same layers: `models.py` (data), `repositories.py` or the ORM (data access), `services.py` (business rules), `views.py` and `templates/` (screens), `tests/`.
 
