@@ -23,7 +23,7 @@ If an unauthorized user tries to open the related screen, the system denies acce
 | UC-10 | Approve / reject difference | Manager | FR-25, FR-04 |
 | UC-11 | View adjustment history and reports | Manager | FR-26, FR-04 |
 | UC-12 | Manage users and roles | Manager | FR-05 |
-| UC-13 | Define products, locations and suppliers | Purchasing Officer | FR-06, FR-09, FR-10 |
+| UC-13 | Define products, locations and suppliers | Purchasing Officer (products, suppliers), Warehouse Staff (locations) | FR-06, FR-09, FR-10 |
 | UC-14 | Set minimum level and lead time | Purchasing Officer | FR-10, FR-11 |
 | UC-15 | Review reorder suggestions | Purchasing Officer | FR-27, FR-28, FR-29 |
 | UC-16 | Convert to purchase request | Purchasing Officer | FR-30 |
@@ -253,12 +253,12 @@ If an unauthorized user tries to open the related screen, the system denies acce
 
 ## UC-13 Define products, locations and suppliers
 
-- **Actor:** Purchasing Officer
+- **Actors:** Purchasing Officer (products and suppliers), Warehouse Staff (locations, because they place the goods in the drawers; decision 2 below)
 - **Requirements:** FR-06, FR-09, FR-10
 - **Precondition:** Common precondition.
 
 **Main flow**
-1. The user opens the product, location or supplier screen.
+1. The user opens the product, location or supplier screen (the screens shown depend on the user's role).
 2. The user adds a new record or edits an existing one (product: stock code, model name, colour, category, unit, default supplier and location; location: cabinet and drawer; supplier: name, contact details and lead time).
 3. The system validates and saves the record.
 
@@ -341,8 +341,10 @@ If an unauthorized user tries to open the related screen, the system denies acce
 
 ---
 
-## Points to confirm with the team
+## Decisions
 
-- The role table does not assign the reservation use cases (UC-06, UC-07) to any role. In this document they are assigned to the **Warehouse Staff**.
-- Defining products and locations (UC-13) is not explicitly in the role table. In this document it is assigned to the **Purchasing Officer**.
-- Partial delivery (delivering only part of a reservation) is not supported; a reservation is delivered in one step.
+The team agreed on these points on 20 December 2026. They match the code and the Requirements Document (decisions D-02 – D-04).
+
+1. **Reservations (UC-06, UC-07) are handled by the Warehouse Staff,** because reservations are made at the counter together with stock issues.
+2. **Products and suppliers are defined by the Purchasing Officer; locations are defined by the Warehouse Staff** (UC-13), who places the goods in the drawers.
+3. **Partial delivery is not supported.** A reservation is delivered in one step; for a partial delivery the reservation is cancelled and a new one is created for the rest.
